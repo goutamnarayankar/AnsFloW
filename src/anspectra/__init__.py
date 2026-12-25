@@ -19,6 +19,7 @@ from .core import (
     edges,
     flip,
     grayscale,
+    native_available,
     invert,
     read,
     resize,
@@ -32,7 +33,7 @@ from .runtime import Runtime, RuntimeResult
 from .learn import LearnResult, VerifiedSurpriseLearner
 from .stream import ANSStream, StreamResult
 
-__version__ = "1.1.0"
+__version__ = "1.2.0"
 
 __all__ = [
     "bridges",
@@ -55,6 +56,7 @@ __all__ = [
     "edges",
     "flip",
     "grayscale",
+    "native_available",
     "invert",
     "read",
     "resize",

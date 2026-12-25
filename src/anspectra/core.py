@@ -14,6 +14,7 @@ Images are NumPy arrays: 2D ``(H, W)`` grayscale or 3D ``(H, W, C)`` with
 from __future__ import annotations
 
 import math
+import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,8 +25,21 @@ import numpy as np
 ArrayLike = Union[np.ndarray, Iterable]
 ImageOp = Callable[[np.ndarray], np.ndarray]
 
+try:  # Optional C accelerator; NumPy fallback is always available.
+    if os.environ.get("ANSPECTRA_DISABLE_NATIVE") == "1":
+        raise ImportError("disabled by ANSPECTRA_DISABLE_NATIVE")
+    from . import _native
+except Exception:  # pragma: no cover - depends on build environment
+    _native = None  # type: ignore[assignment]
+
+
+def native_available() -> bool:
+    """True when the optional C accelerator is built and importable."""
+    return _native is not None
+
 __all__ = [
-    "ArrayLike", "ImageOp", "as_array", "read", "save", "grayscale",
+    "ArrayLike", "ImageOp", "as_array", "native_available", "read", "save",
+    "grayscale",
     "invert", "brightness", "contrast", "threshold", "resize", "crop",
     "flip", "blur", "sharpen", "edges", "Pipeline", "DeltaResult",
     "DeltaProcessor",
@@ -207,6 +221,59 @@ def _dilate(mask: np.ndarray, radius: int) -> np.ndarray:
     for dy in range(2 * radius + 1):
         out |= padded[dy:dy + mask.shape[0]]
     return out
+
+
+def _dirty_blocks(current: np.ndarray, reference: np.ndarray,
+                  threshold: float, halo: int, block: int
+                  ) -> tuple[np.ndarray, float, float]:
+    """Dirty-block mask, changed-pixel ratio and max ignored change.
+
+    Native path when the C accelerator is present, NumPy otherwise;
+    both are bit-exact (changed = residual > floor(threshold), blocks
+    dirty when a changed pixel is within ``halo`` of the block).
+    """
+    h, w = current.shape[:2]
+    channels = current.shape[2] if current.ndim == 3 else 1
+    limit = int(math.floor(threshold))
+    if _native is not None and 0 <= limit < 255:
+        by = (h + block - 1) // block
+        bx = (w + block - 1) // block
+        dirty, changed, max_ignored = _native.scan(
+            np.ascontiguousarray(current), np.ascontiguousarray(reference),
+            h, w, channels, limit, halo, block)
+        mask = np.frombuffer(dirty, dtype=np.uint8).reshape(by, bx).astype(bool)
+        return mask, changed / float(h * w), float(max_ignored)
+    if limit >= 255:
+        by = (h + block - 1) // block
+        bx = (w + block - 1) // block
+        residual = _residual(current, reference)
+        return (np.zeros((by, bx), dtype=bool), 0.0,
+                float(residual.max(initial=0)))
+    changed_mask = _changed_mask(current, reference, threshold)
+    mask = _block_any(_dilate(changed_mask, halo), block)
+    if limit == 0:
+        max_ignored = 0.0
+    else:
+        residual = _residual(current, reference)
+        ignored = residual.copy()
+        ignored[changed_mask] = 0
+        max_ignored = float(ignored.max(initial=0))
+    return mask, float(changed_mask.mean()), max_ignored
+
+
+def _native_tile_scores(current: np.ndarray, reference: np.ndarray,
+                        tile: int) -> np.ndarray | None:
+    """Cortex per-tile mean abs change via C, or None if unavailable."""
+    if _native is None:
+        return None
+    h, w = current.shape[:2]
+    channels = current.shape[2] if current.ndim == 3 else 1
+    by = (h + tile - 1) // tile
+    bx = (w + tile - 1) // tile
+    raw = _native.tile_scores(np.ascontiguousarray(current),
+                              np.ascontiguousarray(reference),
+                              h, w, channels, tile)
+    return np.frombuffer(raw, dtype=np.float32).reshape(by, bx).copy()
 
 
 def _composite_tile(output: np.ndarray, tile_out: np.ndarray,
@@ -411,7 +478,13 @@ def blur(image: ArrayLike, radius: int = 1) -> np.ndarray:
     Separable implementation: cost grows with ``radius``, not kernel area.
     """
     radius = _require_int("radius", radius, minimum=1, maximum=512)
-    arr = as_array(image).astype(np.float32)
+    raw = as_array(image)
+    if _native is not None:
+        h, w = raw.shape[:2]
+        channels = raw.shape[2] if raw.ndim == 3 else 1
+        out = _native.box_blur(np.ascontiguousarray(raw), h, w, channels, radius)
+        return np.frombuffer(out, dtype=np.uint8).reshape(raw.shape).copy()
+    arr = raw.astype(np.float32)
     out = _box_blur_axis(_box_blur_axis(arr, radius, axis=1), radius, axis=0)
     return np.clip(np.rint(out), 0, 255).astype(np.uint8)
 
@@ -434,7 +507,13 @@ def edges(image: ArrayLike) -> np.ndarray:
     [-1, 0, 1] derivative on the other, using padded views instead of a
     9-tap 2D convolution.
     """
-    gray = grayscale(image).astype(np.int16)
+    raw = as_array(image)
+    if _native is not None:
+        h, w = raw.shape[:2]
+        channels = raw.shape[2] if raw.ndim == 3 else 1
+        out = _native.sobel(np.ascontiguousarray(raw), h, w, channels)
+        return np.frombuffer(out, dtype=np.uint8).reshape(h, w).copy()
+    gray = grayscale(raw).astype(np.int16)
     padded = np.pad(gray, 1, mode="edge")
     # Horizontal derivative of vertically-smoothed image -> gx.
     smooth_y = padded[:-2] + 2.0 * padded[1:-1] + padded[2:]
@@ -561,8 +640,8 @@ class DeltaProcessor:
         # Vectorised residual scan + halo dilation + block reduction;
         # Python loop below touches dirty tiles only. Change is measured
         # against the reference snapshot behind the cached output.
-        changed_pixels = _changed_mask(current, self._reference, self.threshold)
-        mask = _block_any(_dilate(changed_pixels, self.halo), self.tile)
+        mask, _, _ = _dirty_blocks(current, self._reference,
+                                   float(self.threshold), self.halo, self.tile)
         changed = int(mask.sum())
         if changed == 0:
             return DeltaResult(self._prev_output.copy(), 0, total, mask)  # type: ignore[union-attr]
