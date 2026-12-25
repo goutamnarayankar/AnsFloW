@@ -3,6 +3,24 @@
 All notable changes to Anspectra are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-26
+
+### Added
+
+- Optional native C accelerator (`anspectra._native`, buffer-protocol,
+  no NumPy C-API dependency): residual/tile-change scan with halo
+  dilation and block mapping in one pass, Cortex per-tile surprise
+  scores, grayscale Sobel edges and separable box blur. Bit-exact
+  with the pure-Python/NumPy implementations; automatic fallback when
+  no compiler is available, `ANSPECTRA_NO_NATIVE=1` skips the build
+  and `ANSPECTRA_DISABLE_NATIVE=1` forces the fallback at runtime.
+  New `ans.native_available()` reports which path is active.
+- `benchmarks/benchmark_native.py`: native vs Python at 720p/1080p
+  with optional OpenCV comparison.
+- Native exactness tests (`tests/test_native.py`): edges/blur/sharpen,
+  scan, stream/delta/Cortex outputs and tile scores compared against
+  the fallback across shapes, thresholds, halos and block sizes.
+
 ## [1.1.0] - 2026-12-26
 
 ### Added

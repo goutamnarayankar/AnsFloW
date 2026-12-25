@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anspectra"
-version = "1.1.0"
+version = "1.2.0"
 description = "Tiny CPU-first image and video processing that computes only what changed: delta-tile streaming, tile-cached neural inference and verified-surprise adapter learning"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -4,3 +4,6 @@ recursive-include tests *.py
 global-exclude *.pyc
 prune build
 prune dist
+
+recursive-include src *.c
+include setup.py

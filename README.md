@@ -15,6 +15,13 @@ pip install anspectra
 
 Requires Python 3.9+, NumPy and Pillow. No GPU or CUDA required.
 
+An optional C accelerator (residual/tile-change scan, Cortex tile
+scores, Sobel edges, box blur) builds automatically when a C compiler
+is available and is bit-exact with the NumPy fallback, which is used
+otherwise. Check with `ans.native_available()`; force the fallback
+with `ANSPECTRA_DISABLE_NATIVE=1`, or skip building it with
+`ANSPECTRA_NO_NATIVE=1 pip install anspectra`.
+
 ## Quick start
 
 ```python
