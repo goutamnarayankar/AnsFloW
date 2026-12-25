@@ -245,6 +245,6 @@ def test_read_save_roundtrip(tmp_path):
 
 
 def test_version_and_exports():
-    assert ans.__version__ == "1.1.0"
+    assert ans.__version__ == "1.2.0"
     for name in ans.__all__:
         assert hasattr(ans, name), name
