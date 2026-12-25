@@ -19,8 +19,8 @@ from typing import Callable, Iterable, Sequence
 
 import numpy as np
 
-from .core import (ArrayLike, _absdiff, _block_sum, _require_callable, _require_finite,
-                   _require_int, as_array)
+from .core import (ArrayLike, _absdiff, _block_sum, _native_tile_scores,
+                   _require_callable, _require_finite, _require_int, as_array)
 
 __all__ = ["Cortex", "CortexResult"]
 
@@ -122,6 +122,9 @@ class Cortex:
         for partial edge tiles) and divided by each tile's true pixel
         count, preserving the previous per-tile mean semantics exactly.
         """
+        native = _native_tile_scores(current, self._reference, self.tile)  # type: ignore[arg-type]
+        if native is not None:
+            return native
         h, w = current.shape[:2]
         channels = current.shape[2] if current.ndim == 3 else 1
         by = (h + self.tile - 1) // self.tile

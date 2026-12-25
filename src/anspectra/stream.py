@@ -20,10 +20,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from .core import (ArrayLike, ImageOp, _block_any, _changed_mask,
-                   _composite_tile, _dilate, _require_callable,
-                   _require_finite, _require_int, _residual,
-                   _validate_op_output, as_array)
+from .core import (ArrayLike, ImageOp, _changed_mask, _composite_tile,
+                   _dirty_blocks, _require_callable, _require_finite,
+                   _require_int, _validate_op_output, as_array)
 
 __all__ = ["ANSStream", "StreamResult"]
 
@@ -141,22 +140,13 @@ class ANSStream:
         if sample_changed >= self.dense_fallback_ratio:
             return self._dense(current, sample_changed)
 
-        if threshold < 1.0:
-            # Exact (or sub-grey-level bounded): unchanged pixels have
-            # zero residual, so no residual array is needed at all.
-            changed = _changed_mask(current, self._reference, threshold)
-            residual = None
-        else:
-            residual = _residual(current, self._reference)
-            changed = residual > threshold
-        changed_ratio = float(changed.mean())
+        # One scan (native C when available, NumPy otherwise): dirty
+        # blocks already include halo dilation, so neighbouring blocks
+        # recompute border pixels that could otherwise go stale.
+        dirty, changed_ratio, max_ignored = _dirty_blocks(
+            current, self._reference, threshold, self.halo, self.block)
         if changed_ratio >= self.dense_fallback_ratio:
             return self._dense(current, changed_ratio)
-
-        # Pixels within halo of a change can have stale output even if
-        # they did not change themselves; dilate before block mapping so
-        # neighbouring blocks recompute their border pixels.
-        dirty = _block_any(_dilate(changed, self.halo), self.block)
         by, bx = dirty.shape
         total_blocks = int(dirty.size)
         dirty_blocks = int(dirty.sum())
@@ -165,15 +155,6 @@ class ANSStream:
             # Change is spread over nearly every block (e.g. exact mode
             # under slow drift/noise): region recompute cannot win.
             return self._dense(current, changed_ratio)
-        if residual is None:
-            max_ignored = 0.0
-        elif dirty_blocks == 0:
-            max_ignored = float(residual.max(initial=0))
-        else:
-            # Max residual among unchanged pixels (<= threshold).
-            ignored = residual.copy()
-            ignored[changed] = 0
-            max_ignored = float(ignored.max(initial=0))
 
         if dirty_blocks == 0:
             return StreamResult(
