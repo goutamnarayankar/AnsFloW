@@ -23,12 +23,13 @@ from __future__ import annotations
 import math
 import threading
 from dataclasses import dataclass, field
-from typing import Any, Callable, Sequence
+from typing import Any, Callable, Sequence, cast
 
 import numpy as np
 
 from .core import (ArrayLike, ImageOp, _require_callable, _require_finite,
                    _require_int, as_array)
+from .calibration import AuditCalibrator
 from .cortex import Cortex, CortexResult, _validate_vector
 from .learn import LearnResult, VerifiedSurpriseLearner
 from .stream import ANSStream, StreamResult
@@ -51,6 +52,7 @@ class RuntimeResult:
     escalated: bool
     compute_map: dict[str, Any]
     explanation: str
+    risk_bound: float | None = None
     stream_result: StreamResult | None = None
     cortex_result: CortexResult | None = None
     learn_result: LearnResult | None = None
@@ -79,6 +81,9 @@ class Runtime:
     [0, 1] triggers audit/escalation above it. ``learn=False`` disables
     adapter learning; a custom ``learner`` must accept features and
     logits of the head's output dimension (logits are the features).
+    A fitted ``calibrator`` (see :class:`anspectra.AuditCalibrator`)
+    adds its conformal ``risk_bound`` to every result/compute map; it
+    is queried, never auto-fitted on Runtime's selected audits.
     """
 
     def __init__(
@@ -102,27 +107,53 @@ class Runtime:
         error_budget: float = 1.0,
         learn: bool = True,
         learner: VerifiedSurpriseLearner | None = None,
+        calibrator: AuditCalibrator | None = None,
         seed: int = 0,
+        noise_robust: bool = False,
+        stream_audit_every: int | None = None,
+        batch_encoder: Callable | None = None,
+        cheap_batch_encoder: Callable | None = None,
+        cost_aware: bool = False,
     ):
-        if op is None and encoder is None and head is None:
+        has_neural = encoder is not None or batch_encoder is not None
+        if op is None and not has_neural and head is None:
             raise ValueError(
                 "Runtime needs an op, an encoder+head pair, or both")
-        if (encoder is None) != (head is None):
+        if has_neural != (head is not None):
             raise ValueError("encoder and head must be supplied together")
-        if cheap_encoder is not None and encoder is None:
+        if (cheap_encoder is not None
+                or cheap_batch_encoder is not None) and not has_neural:
             raise ValueError("cheap_encoder requires encoder and head")
-        if teacher is not None and encoder is None:
+        if teacher is not None and not has_neural:
             raise ValueError(
                 "teacher audits neural logits; supply encoder and head")
-        if learner is not None and encoder is None:
+        if learner is not None and not has_neural:
             raise ValueError("learner requires encoder and head")
+        if calibrator is not None and not isinstance(
+                calibrator, AuditCalibrator):
+            raise TypeError(
+                "calibrator must be an AuditCalibrator, got "
+                f"{type(calibrator).__name__}")
+        if not isinstance(noise_robust, bool):
+            raise TypeError(
+                f"noise_robust must be bool, got {type(noise_robust).__name__}")
+        self.noise_robust = noise_robust
         self.stream = (ANSStream(op, quality=quality, max_error=max_error,
-                                 lipschitz=lipschitz, block=block, halo=halo)
+                                 lipschitz=lipschitz, block=block, halo=halo,
+                                 noise_robust=noise_robust,
+                                 audit_every=stream_audit_every,
+                                 cost_aware=cost_aware)
                        if op is not None else None)
-        self.cortex = (Cortex(encoder, head, cheap_encoder, tile=tile,
+        # Validation above guarantees head is not None when has_neural.
+        self.cortex = (Cortex(encoder, cast(Callable, head), cheap_encoder,
+                              tile=tile,
                               surprise_threshold=surprise_threshold,
-                              cheap_threshold=cheap_threshold)
-                       if encoder is not None else None)
+                              cheap_threshold=cheap_threshold,
+                              noise_robust=noise_robust,
+                              batch_encoder=batch_encoder,
+                              cheap_batch_encoder=cheap_batch_encoder,
+                              cost_aware=cost_aware)
+                       if has_neural else None)
         self.teacher = (None if teacher is None
                         else _require_callable("teacher", teacher))
         self.audit_every = _require_int("audit_every", audit_every, minimum=0)
@@ -138,6 +169,10 @@ class Runtime:
             raise TypeError(f"learn must be bool, got {type(learn).__name__}")
         self.learn = learn
         self.learner = learner
+        # Query-only: Runtime never auto-fits the calibrator on its own
+        # audits, which are schedule/uncertainty-selected and therefore
+        # not exchangeable with arbitrary frames (see calibration.py).
+        self.calibrator = calibrator
         self._rng = np.random.default_rng(_require_int("seed", seed))
         self._lock = threading.RLock()
         self._frames = 0
@@ -148,6 +183,11 @@ class Runtime:
         self._tiles_computed = 0
         self._tiles_reused = 0
         self._dense_fallbacks = 0
+
+    def _risk_bound(self) -> float | None:
+        if self.calibrator is None or not self.calibrator.is_fitted:
+            return None
+        return self.calibrator.predict_bound()
 
     def reset(self) -> None:
         """Reset stream/Cortex state and metrics (learner is kept)."""
@@ -189,6 +229,12 @@ class Runtime:
                 "learner_coreset_size": (
                     len(self.learner.coreset_x)
                     if self.learner is not None else None),
+                "calibration_n": (self.calibrator.n
+                                  if self.calibrator is not None else None),
+                "calibration_alpha": (
+                    self.calibrator.alpha
+                    if self.calibrator is not None else None),
+                "risk_bound": self._risk_bound(),
             }
 
     def _dense_escalation(self, current: np.ndarray):
@@ -228,9 +274,15 @@ class Runtime:
             uncertainty = _uncertainty_from_logits(logits)
         elif stream_result is not None and self.stream is not None:
             # Stream-only uncertainty: predicted bound vs allowed error.
+            # In robust mode the typical (statistical) estimate is the
+            # meaningful level; the sampled worst case would pin
+            # uncertainty at 1.0 on any noisy stream.
+            level = stream_result.predicted_error_bound
+            if (self.noise_robust
+                    and stream_result.statistical_error_estimate is not None):
+                level = stream_result.statistical_error_estimate
             uncertainty = min(
-                1.0, stream_result.predicted_error_bound
-                / max(self.stream.max_error, 1e-12))
+                1.0, level / max(self.stream.max_error, 1e-12))
         else:  # pragma: no cover - constructor guarantees an engine
             uncertainty = 0.0
 
@@ -300,6 +352,7 @@ class Runtime:
         if stream_result is not None and stream_result.dense_fallback:
             self._dense_fallbacks += 1
 
+        risk_bound = self._risk_bound()
         compute_map: dict[str, Any] = {
             "stream_changed_blocks": (
                 stream_result.changed_mask
@@ -313,6 +366,22 @@ class Runtime:
             "audited": audited,
             "audit_error": audit_error,
             "escalated": escalated,
+            "risk_bound": risk_bound,
+            "noise_sigma": (stream_result.noise_sigma
+                            if stream_result is not None else None),
+            "illumination_shift": (stream_result.illumination_shift
+                                   if stream_result is not None else None),
+            "score_map": (stream_result.score_map
+                          if stream_result is not None else None),
+            "cortex_noise_floor": (cortex_result.noise_floor
+                                   if cortex_result is not None else None),
+            "encoder_calls": (cortex_result.encoder_calls
+                              if cortex_result is not None else None),
+            "council_decision": (
+                (cortex_result.council_decision
+                 if cortex_result is not None else None)
+                or (stream_result.council_decision
+                    if stream_result is not None else None)),
         }
         parts = []
         if stream_result is not None:
@@ -323,6 +392,11 @@ class Runtime:
         if cortex_result is not None:
             parts.append(f"cortex {cortex_result.explanation}")
         parts.append(f"uncertainty {uncertainty:.3f}")
+        if risk_bound is not None:
+            parts.append(
+                f"calibrated risk bound {risk_bound:.3f} "
+                f"(alpha {self.calibrator.alpha:g}, "  # type: ignore[union-attr]
+                f"n {self.calibrator.n})")  # type: ignore[union-attr]
         parts.extend(reasons)
         return RuntimeResult(
             image=stream_result.image if stream_result is not None else None,
@@ -332,6 +406,7 @@ class Runtime:
             audited=audited,
             audit_error=audit_error,
             escalated=escalated,
+            risk_bound=risk_bound,
             compute_map=compute_map,
             explanation="; ".join(parts),
             stream_result=stream_result,

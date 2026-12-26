@@ -27,16 +27,36 @@ from .core import (
     sharpen,
     threshold,
 )
-from . import bridges
+from . import bridges, calibration, council, noise, training
+from .training import BoundedAdapter, Trainer, TrainingConfig, detect_device
+from .council import CostCouncil, CouncilDecision
+from .noise import RobustScores, estimate_illumination, robust_block_scores
+from .calibration import AuditCalibrator, RiskBound, SelectiveDecision
 from .cortex import Cortex, CortexResult
 from .runtime import Runtime, RuntimeResult
 from .learn import LearnResult, VerifiedSurpriseLearner
 from .stream import ANSStream, StreamResult
 
-__version__ = "1.2.0"
+__version__ = "1.6.0"
 
 __all__ = [
     "bridges",
+    "calibration",
+    "council",
+    "noise",
+    "training",
+    "Trainer",
+    "TrainingConfig",
+    "BoundedAdapter",
+    "detect_device",
+    "CostCouncil",
+    "CouncilDecision",
+    "RobustScores",
+    "robust_block_scores",
+    "estimate_illumination",
+    "AuditCalibrator",
+    "RiskBound",
+    "SelectiveDecision",
     "Runtime",
     "RuntimeResult",
     "ANSStream",

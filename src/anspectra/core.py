@@ -54,7 +54,7 @@ def _require_int(name: str, value: object, minimum: int | None = None,
                  maximum: int | None = None) -> int:
     if not _is_int(value):
         raise TypeError(f"{name} must be an integer, got {type(value).__name__}")
-    ivalue = int(value)  # type: ignore[arg-type]
+    ivalue = int(value)  # type: ignore[call-overload]
     if minimum is not None and ivalue < minimum:
         raise ValueError(f"{name} must be at least {minimum}, got {ivalue}")
     if maximum is not None and ivalue > maximum:
@@ -238,11 +238,11 @@ def _dirty_blocks(current: np.ndarray, reference: np.ndarray,
     if _native is not None and 0 <= limit < 255:
         by = (h + block - 1) // block
         bx = (w + block - 1) // block
-        dirty, changed, max_ignored = _native.scan(
+        dirty, changed_count, max_ignored_i = _native.scan(
             np.ascontiguousarray(current), np.ascontiguousarray(reference),
             h, w, channels, limit, halo, block)
         mask = np.frombuffer(dirty, dtype=np.uint8).reshape(by, bx).astype(bool)
-        return mask, changed / float(h * w), float(max_ignored)
+        return mask, changed_count / float(h * w), float(max_ignored_i)
     if limit >= 255:
         by = (h + block - 1) // block
         bx = (w + block - 1) // block
@@ -274,6 +274,30 @@ def _native_tile_scores(current: np.ndarray, reference: np.ndarray,
                               np.ascontiguousarray(reference),
                               h, w, channels, tile)
     return np.frombuffer(raw, dtype=np.float32).reshape(by, bx).copy()
+
+
+def _native_robust_scan(current: np.ndarray, reference: np.ndarray,
+                        block: int, shift_scaled: int, strong: int,
+                        pixel_threshold: int):
+    """Noise-robust per-block statistics via C, or None if unavailable.
+
+    Returns ``(stats, changed_count, max_residual)`` where ``stats`` is a
+    float32 ``(by, bx, 4)`` array: coherent score, mean absolute
+    residual, strong-pixel fraction, block max residual. See
+    :mod:`anspectra.noise` for definitions.
+    """
+    if _native is None or not hasattr(_native, "robust_scan"):
+        return None
+    h, w = current.shape[:2]
+    channels = current.shape[2] if current.ndim == 3 else 1
+    by = (h + block - 1) // block
+    bx = (w + block - 1) // block
+    raw, changed, max_residual = _native.robust_scan(
+        np.ascontiguousarray(current), np.ascontiguousarray(reference),
+        h, w, channels, block, int(shift_scaled), int(strong),
+        int(pixel_threshold))
+    stats = np.frombuffer(raw, dtype=np.float32).reshape(by, bx, 4).copy()
+    return stats, int(changed), int(max_residual)
 
 
 def _composite_tile(output: np.ndarray, tile_out: np.ndarray,

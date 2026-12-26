@@ -1,0 +1,16 @@
+"""Type stubs for the optional C accelerator (anspectra._native).
+
+Private module: signatures mirror _native.c. All buffers are
+contiguous uint8 arrays passed via the buffer protocol.
+"""
+from typing import Tuple
+
+def scan(cur: object, ref: object, h: int, w: int, c: int,
+         threshold: int, halo: int, block: int) -> Tuple[bytes, int, int]: ...
+def tile_scores(cur: object, ref: object, h: int, w: int, c: int,
+                tile: int) -> bytes: ...
+def robust_scan(cur: object, ref: object, h: int, w: int, c: int,
+                block: int, shift_scaled: int, strong: int,
+                pixel_threshold: int) -> Tuple[bytes, int, int]: ...
+def sobel(data: object, h: int, w: int, c: int) -> bytes: ...
+def box_blur(data: object, h: int, w: int, c: int, radius: int) -> bytes: ...
