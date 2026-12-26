@@ -71,7 +71,14 @@ def _elect(key: tuple, native_fn: Callable[[], np.ndarray],
         backend = _cache.get(key)
     if backend == "opencv" and opencv_available():
         return cv_fn(), "opencv"
-    if backend == "anspectra" or not opencv_available():
+    if backend == "anspectra":
+        return native_fn(), "anspectra"
+    if not opencv_available():
+        # No election to calibrate, but record the decision so
+        # backend_decisions() reflects what actually ran (CI has
+        # no OpenCV; previously this left the cache empty).
+        with _lock:
+            _cache[key] = "anspectra"
         return native_fn(), "anspectra"
     # Calibrate: median of repeats for each, keep last native result
     # only if native wins (results may differ by rounding).
