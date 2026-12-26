@@ -1,5 +1,9 @@
 [build-system]
-requires = ["setuptools>=77", "wheel"]
+# setuptools>=77 for PEP 639 SPDX license expressions; <81 keeps
+# CPython 3.9 buildable. packaging>=24.2 is explicit because
+# setuptools imports packaging.licenses, and older packaging copies
+# bundled in cp39 build images lack that module.
+requires = ["setuptools>=77,<81", "wheel>=0.37", "packaging>=24.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -38,7 +42,15 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Image Processing",
     "Typing :: Typed",
 ]
-dependencies = ["numpy>=1.23", "Pillow>=9.0"]
+# Pillow caps: 12.0 dropped CPython 3.9 and 12.3 dropped the
+# manylinux2014 wheels cp310 test environments can install, which
+# made pip fall back to building Pillow from sdist and fail.
+dependencies = [
+    "numpy>=1.23",
+    "Pillow>=9.0,<12; python_version < '3.10'",
+    "Pillow>=9.0,<12.3; python_version == '3.10'",
+    "Pillow>=9.0; python_version >= '3.11'",
+]
 
 [project.optional-dependencies]
 onnx = ["onnxruntime>=1.16"]
