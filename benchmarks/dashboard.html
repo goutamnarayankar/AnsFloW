@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Anspectra benchmark dashboard</title>
+<style>
+:root { color-scheme: light dark; --bg:#f7f7f5; --card:#ffffff;
+  --text:#1c1e21; --muted:#5b6068; --border:#e2e2dc; --accent:#2563eb;
+  --warn-bg:#fff7e6; --warn-border:#e5c07b; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg:#14161a; --card:#1d2026; --text:#eceef1; --muted:#a3a9b4;
+    --border:#2e323b; --accent:#6ea8fe; --warn-bg:#2b2417;
+    --warn-border:#8a6d2f; } }
+* { box-sizing: border-box; }
+body { margin:0; padding:32px 18px 56px; background:var(--bg);
+  color:var(--text); font:16px/1.55 -apple-system, "Segoe UI", Roboto,
+  Helvetica, Arial, sans-serif; }
+main { max-width:880px; margin:0 auto; }
+h1 { font-size:30px; margin:0 0 6px; }
+h2 { font-size:21px; margin:0 0 8px; }
+p.lede { color:var(--muted); margin:0 0 22px; }
+section.card { background:var(--card); border:1px solid var(--border);
+  border-radius:14px; padding:22px 24px; margin:0 0 20px; }
+.source { color:var(--muted); font-size:14px; margin:0 0 14px; }
+table { border-collapse:collapse; width:100%; font-size:15px;
+  margin:12px 0; }
+th, td { padding:7px 10px; border-bottom:1px solid var(--border);
+  text-align:right; font-variant-numeric:tabular-nums; }
+th:first-child, td:first-child { text-align:left; }
+th { color:var(--muted); font-weight:600; }
+.chart { width:100%; height:auto; display:block; margin:8px 0 4px; }
+.chart-title { fill:var(--text); font-size:15px; font-weight:600; }
+.axis { fill:var(--muted); font-size:12px; }
+.bar-value { fill:var(--muted); font-size:11px; }
+.grid { stroke:var(--border); stroke-width:1; }
+.kpis { display:flex; flex-wrap:wrap; gap:12px; margin:14px 0 4px; }
+.kpi { flex:1 1 150px; border:1px solid var(--border); border-radius:10px;
+  padding:12px 14px; }
+.kpi b { display:block; font-size:24px; color:var(--accent); }
+.kpi span { color:var(--muted); font-size:13px; }
+.warn { background:var(--warn-bg); border:1px solid var(--warn-border);
+  border-radius:14px; padding:18px 24px; margin:0 0 20px; }
+.warn h2 { font-size:18px; }
+.warn ul { margin:8px 0 0; padding-left:20px; }
+code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size:0.92em; }
+footer { color:var(--muted); font-size:14px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Anspectra benchmark dashboard</h1>
+  <p class="lede">Compute only what changed: recorded generated-scene
+  results from the research reports, plus an optional quick rerun on
+  this machine. Generated 2026-12-25 21:16 UTC by
+  <code>benchmarks/dashboard.py</code>. Self-contained page: no CDN,
+  no JavaScript, no external assets.</p>
+
+  <div class="warn">
+    <h2>Read this before quoting any number</h2>
+    <ul><li>All recorded scenes are generated/synthetic. No real-camera footage, no trained CNN/ViT, and no task-accuracy measurement is claimed.</li>
+<li>Recorded numbers predate the 1.2.0 optional native C accelerator; rerun benchmarks/benchmark_native.py and benchmarks/benchmark_realistic.py for current-machine figures.</li>
+<li>Exact mode matched dense output (max error 0) in the Stage 3 test because the operator is local and the halo is correct. Bounded/fast modes and black-box models carry no such guarantee -- audit them.</li>
+<li>Anspectra wins when change is sparse and/or the operator/model is expensive relative to the residual scan. Against hand-tuned native dense kernels for trivial ops, or under heavy noise/drift, expect ~1.0x (dense fallback) or slower. Measure on your own data.</li></ul>
+  </div>
+
+  <section class="card">
+    <h2>Stage 3: ANS adaptive stream vs dense (exact Sobel edges)</h2>
+    <p class="source">Source: <code>research/stage3-benchmark-report.md (26 Dec 2026)</code>.
+    Local Linux VM, Python/NumPy, 1280x720 synthetic RGB frames. OpenCV was not installed in that environment, so the OpenCV comparison was pending. Controlled synthetic results, not real-world proof. Speedup column is derived (dense / ANS) from the
+    recorded medians.</p>
+    <svg viewBox="0 0 760 340" role="img" aria-label="Stage 3: exact-mode Sobel edges, 1280x720 synthetic" class="chart">
+<text x="56" y="20" class="chart-title">Stage 3: exact-mode Sobel edges, 1280x720 synthetic</text>
+<line x1="56" y1="282.0" x2="744" y2="282.0" class="grid"/><text x="50" y="286.0" text-anchor="end" class="axis">0</text>
+<line x1="56" y1="158.0" x2="744" y2="158.0" class="grid"/><text x="50" y="162.0" text-anchor="end" class="axis">79</text>
+<line x1="56" y1="34.0" x2="744" y2="34.0" class="grid"/><text x="50" y="38.0" text-anchor="end" class="axis">159</text>
+<rect x="68.3" y="237.5" width="21.6" height="44.5" rx="3" fill="#9aa3af"/><text x="79.1" y="233.5" text-anchor="middle" class="bar-value">28.4</text>
+<rect x="92.9" y="263.8" width="21.6" height="18.2" rx="3" fill="#e5a13d"/><text x="103.6" y="259.8" text-anchor="middle" class="bar-value">11.6</text>
+<rect x="117.4" y="267.9" width="21.6" height="14.1" rx="3" fill="#2563eb"/><text x="128.2" y="263.9" text-anchor="middle" class="bar-value">9.0</text>
+<text x="105.1" y="300" text-anchor="middle" class="axis">0% changed</text>
+<rect x="166.6" y="239.2" width="21.6" height="42.8" rx="3" fill="#9aa3af"/><text x="177.4" y="235.2" text-anchor="middle" class="bar-value">27.3</text>
+<rect x="191.1" y="256.7" width="21.6" height="25.3" rx="3" fill="#e5a13d"/><text x="201.9" y="252.7" text-anchor="middle" class="bar-value">16.2</text>
+<rect x="215.7" y="264.6" width="21.6" height="17.4" rx="3" fill="#2563eb"/><text x="226.5" y="260.6" text-anchor="middle" class="bar-value">11.1</text>
+<text x="203.4" y="300" text-anchor="middle" class="axis">1% changed</text>
+<rect x="264.9" y="238.2" width="21.6" height="43.8" rx="3" fill="#9aa3af"/><text x="275.6" y="234.2" text-anchor="middle" class="bar-value">28.0</text>
+<rect x="289.4" y="248.3" width="21.6" height="33.7" rx="3" fill="#e5a13d"/><text x="300.2" y="244.3" text-anchor="middle" class="bar-value">21.6</text>
+<rect x="314.0" y="262.9" width="21.6" height="19.1" rx="3" fill="#2563eb"/><text x="324.8" y="258.9" text-anchor="middle" class="bar-value">12.2</text>
+<text x="301.7" y="300" text-anchor="middle" class="axis">5% changed</text>
+<rect x="363.1" y="239.8" width="21.6" height="42.2" rx="3" fill="#9aa3af"/><text x="373.9" y="235.8" text-anchor="middle" class="bar-value">26.9</text>
+<rect x="387.7" y="231.5" width="21.6" height="50.5" rx="3" fill="#e5a13d"/><text x="398.5" y="227.5" text-anchor="middle" class="bar-value">32.3</text>
+<rect x="412.3" y="260.2" width="21.6" height="21.8" rx="3" fill="#2563eb"/><text x="423.1" y="256.2" text-anchor="middle" class="bar-value">14.0</text>
+<text x="400.0" y="300" text-anchor="middle" class="axis">10% changed</text>
+<rect x="461.4" y="239.6" width="21.6" height="42.4" rx="3" fill="#9aa3af"/><text x="472.2" y="235.6" text-anchor="middle" class="bar-value">27.1</text>
+<rect x="486.0" y="184.6" width="21.6" height="97.4" rx="3" fill="#e5a13d"/><text x="496.8" y="180.6" text-anchor="middle" class="bar-value">62.2</text>
+<rect x="510.6" y="251.7" width="21.6" height="30.3" rx="3" fill="#2563eb"/><text x="521.4" y="247.7" text-anchor="middle" class="bar-value">19.4</text>
+<text x="498.3" y="300" text-anchor="middle" class="axis">25% changed</text>
+<rect x="559.7" y="238.9" width="21.6" height="43.1" rx="3" fill="#9aa3af"/><text x="570.5" y="234.9" text-anchor="middle" class="bar-value">27.6</text>
+<rect x="584.3" y="129.5" width="21.6" height="152.5" rx="3" fill="#e5a13d"/><text x="595.1" y="125.5" text-anchor="middle" class="bar-value">97.5</text>
+<rect x="608.9" y="237.6" width="21.6" height="44.4" rx="3" fill="#2563eb"/><text x="619.6" y="233.6" text-anchor="middle" class="bar-value">28.4</text>
+<text x="596.6" y="300" text-anchor="middle" class="axis">50% changed</text>
+<rect x="658.0" y="239.7" width="21.6" height="42.3" rx="3" fill="#9aa3af"/><text x="668.8" y="235.7" text-anchor="middle" class="bar-value">27.0</text>
+<rect x="682.6" y="71.8" width="21.6" height="210.2" rx="3" fill="#e5a13d"/><text x="693.4" y="67.8" text-anchor="middle" class="bar-value">134.4</text>
+<rect x="707.1" y="236.9" width="21.6" height="45.1" rx="3" fill="#2563eb"/><text x="717.9" y="232.9" text-anchor="middle" class="bar-value">28.8</text>
+<text x="694.9" y="300" text-anchor="middle" class="axis">100% changed</text>
+<rect x="56" y="314" width="12" height="12" rx="2" fill="#9aa3af"/><text x="73" y="325" class="axis">Dense Anspectra</text>
+<rect x="219" y="314" width="12" height="12" rx="2" fill="#e5a13d"/><text x="236" y="325" class="axis">Fixed 32px tiles</text>
+<rect x="390" y="314" width="12" height="12" rx="2" fill="#2563eb"/><text x="407" y="325" class="axis">ANS adaptive</text>
+<text x="744" y="325" text-anchor="end" class="axis">median ms/frame, lower is better</text>
+</svg>
+    <table>
+      <tr><th>Changed area</th><th>Dense ms</th><th>Fixed 32px ms</th>
+          <th>ANS adaptive ms</th><th>Speedup vs dense</th>
+          <th>Max error</th></tr>
+      <tr><td>0%</td><td>28.42</td><td>11.61</td><td>9.02</td><td>3.15x</td><td>0</td></tr>
+<tr><td>1%</td><td>27.34</td><td>16.20</td><td>11.11</td><td>2.46x</td><td>0</td></tr>
+<tr><td>5%</td><td>28.01</td><td>21.57</td><td>12.21</td><td>2.29x</td><td>0</td></tr>
+<tr><td>10%</td><td>26.95</td><td>32.27</td><td>13.96</td><td>1.93x</td><td>0</td></tr>
+<tr><td>25%</td><td>27.10</td><td>62.25</td><td>19.36</td><td>1.40x</td><td>0</td></tr>
+<tr><td>50%</td><td>27.58</td><td>97.48</td><td>28.37 (dense fallback)</td><td>0.97x</td><td>0</td></tr>
+<tr><td>100%</td><td>27.03</td><td>134.36</td><td>28.81 (dense fallback)</td><td>0.94x</td><td>0</td></tr>
+    </table>
+    <p>Engineering lesson recorded in the report: the first quadtree
+    prototype was slower than dense because per-tile Python/kernel
+    overhead dominated (see the fixed-tile column at 25-100% change).
+    Merging connected dirty blocks into rectangles and fixing the
+    residual layout made ANS about 2.3x faster than dense at 5% change
+    and 1.4x at 25% change, with exact output in this test; at 50%+
+    change it falls back to dense instead of losing.</p>
+    <div class="kpis">
+      <div class="kpi"><b>5.9x</b>
+        <span>chained pipeline speedup, about
+        4.3% changed pixels</span></div>
+      <div class="kpi"><b>108.07 ms</b>
+        <span>dense median, blur radius 2 -&gt; Sobel edges -&gt; Otsu threshold, halo 3</span></div>
+      <div class="kpi"><b>18.21 ms</b>
+        <span>ANS adaptive median, same pipeline</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Stage 7: Cortex delta neural inference</h2>
+    <p class="source">Source: <code>research/stage7-cortex-benchmark.md (26 Dec 2026)</code>.
+    Synthetic controlled test only: 1280x720 frames, 32px tiles, tile feature encoder + 2-layer MLP embedding + linear head, moving red object on static background, 30 frames. The encoder is a synthetic NumPy MLP, not a trained CNN/ViT, and the dense baseline recomputes every tile in Python, so the speedup will shrink with optimised batched models.</p>
+    <svg viewBox="0 0 760 340" role="img" aria-label="Stage 7: Cortex delta neural inference, 1280x720 synthetic" class="chart">
+<text x="56" y="20" class="chart-title">Stage 7: Cortex delta neural inference, 1280x720 synthetic</text>
+<line x1="56" y1="282.0" x2="744" y2="282.0" class="grid"/><text x="50" y="286.0" text-anchor="end" class="axis">0</text>
+<line x1="56" y1="158.0" x2="744" y2="158.0" class="grid"/><text x="50" y="162.0" text-anchor="end" class="axis">118</text>
+<line x1="56" y1="34.0" x2="744" y2="34.0" class="grid"/><text x="50" y="38.0" text-anchor="end" class="axis">237</text>
+<rect x="211.0" y="71.8" width="31.0" height="210.2" rx="3" fill="#2563eb"/><text x="226.5" y="67.8" text-anchor="middle" class="bar-value">200.6</text>
+<text x="228.0" y="300" text-anchor="middle" class="axis">Dense (every tile)</text>
+<rect x="555.0" y="261.3" width="31.0" height="20.7" rx="3" fill="#2563eb"/><text x="570.5" y="257.3" text-anchor="middle" class="bar-value">19.7</text>
+<text x="572.0" y="300" text-anchor="middle" class="axis">Cortex (after frame 1)</text>
+<rect x="56" y="314" width="12" height="12" rx="2" fill="#2563eb"/><text x="73" y="325" class="axis">Median ms/frame</text>
+<text x="744" y="325" text-anchor="end" class="axis">median ms/frame, lower is better</text>
+</svg>
+    <div class="kpis">
+      <div class="kpi"><b>10.17x</b>
+        <span>speedup in this synthetic setup
+        (200.61 -&gt; 19.73
+        ms/frame)</span></div>
+      <div class="kpi"><b>0.010</b>
+        <span>mean compute ratio (about 1% of tiles recomputed)</span></div>
+      <div class="kpi"><b>0.000007</b>
+        <span>max logit error vs dense</span></div>
+    </div>
+    <p class="source">Example explanation:
+    <code>reused 911, cheap 2, full 7 tiles by surprise council</code></p>
+  </section>
+
+  
+<section class="card">
+  <h2>Quick local rerun (this machine, generated scene)</h2>
+  <p class="source">Anspectra 1.2.0,
+  native accelerator: False.
+  Smoke check only -- small frame counts, synthetic encoder, timings
+  vary by machine and load. Not comparable head-to-head with the
+  recorded Stage 3/7 setups above.</p>
+  <svg viewBox="0 0 760 340" role="img" aria-label="Quick rerun on this machine (20 generated frames, median after frame 1)" class="chart">
+<text x="56" y="20" class="chart-title">Quick rerun on this machine (20 generated frames, median after frame 1)</text>
+<line x1="56" y1="282.0" x2="744" y2="282.0" class="grid"/><text x="50" y="286.0" text-anchor="end" class="axis">0</text>
+<line x1="56" y1="158.0" x2="744" y2="158.0" class="grid"/><text x="50" y="162.0" text-anchor="end" class="axis">16</text>
+<line x1="56" y1="34.0" x2="744" y2="34.0" class="grid"/><text x="50" y="38.0" text-anchor="end" class="axis">31</text>
+<rect x="125.0" y="71.8" width="31.0" height="210.2" rx="3" fill="#2563eb"/><text x="140.5" y="67.8" text-anchor="middle" class="bar-value">26.3</text>
+<text x="142.0" y="300" text-anchor="middle" class="axis">Edges 1280x720 dense</text>
+<rect x="297.0" y="236.8" width="31.0" height="45.2" rx="3" fill="#2563eb"/><text x="312.5" y="232.8" text-anchor="middle" class="bar-value">5.7</text>
+<text x="314.0" y="300" text-anchor="middle" class="axis">Edges 1280x720 ANS exact</text>
+<rect x="469.0" y="169.5" width="31.0" height="112.5" rx="3" fill="#2563eb"/><text x="484.5" y="165.5" text-anchor="middle" class="bar-value">14.1</text>
+<text x="486.0" y="300" text-anchor="middle" class="axis">Cortex 640x360 dense</text>
+<rect x="641.0" y="262.5" width="31.0" height="19.5" rx="3" fill="#2563eb"/><text x="656.5" y="258.5" text-anchor="middle" class="bar-value">2.4</text>
+<text x="658.0" y="300" text-anchor="middle" class="axis">Cortex 640x360 delta</text>
+<rect x="56" y="314" width="12" height="12" rx="2" fill="#2563eb"/><text x="73" y="325" class="axis">Median ms/frame</text>
+<text x="744" y="325" text-anchor="end" class="axis">median ms/frame, lower is better</text>
+</svg>
+  <table>
+    <tr><th>Check</th><th>Dense ms</th><th>Anspectra ms</th>
+        <th>Speedup</th><th>Error vs dense</th></tr>
+    <tr><td>ANSStream exact edges, 1280x720,
+        mean changed 0.35%</td>
+        <td>26.33</td>
+        <td>5.66</td>
+        <td>4.65x</td>
+        <td>max 0 grey levels</td></tr>
+    <tr><td>Cortex delta inference, 640x360,
+        mean compute ratio 0.021</td>
+        <td>14.10</td>
+        <td>2.44</td>
+        <td>5.77x</td>
+        <td>max logit error 0.000023</td></tr>
+  </table>
+  <p class="source">Final-frame Cortex explanation:
+  <code>reused 236, cheap 2, full 2 tiles by surprise council</code></p>
+</section>
+
+  <footer>
+    <p>Reproduce: <code>python benchmarks/benchmark_stage3.py</code>,
+    <code>python benchmarks/benchmark_cortex.py</code>,
+    <code>python benchmarks/benchmark_realistic.py</code>,
+    <code>python benchmarks/benchmark_native.py</code>,
+    <code>python examples/demo_verified_surprise.py</code>.
+    Design and limitations: <code>research/anspectra-paper-draft.md</code>.</p>
+  </footer>
+</main>
+</body>
+</html>
