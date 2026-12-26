@@ -1,7 +1,7 @@
 """Synthetic streaming example: a small square moves on a static scene."""
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 processor = ans.DeltaProcessor(ans.edges, tile=32, threshold=8)
 

@@ -1,10 +1,10 @@
-"""Anspectra demo: compute saved, dense-teacher audit, verified-surprise
+"""AnsFloW demo: compute saved, dense-teacher audit, verified-surprise
 learning and an explainable compute map -- in one runnable script.
 
-    pip install anspectra numpy
+    pip install ansflow numpy
     python examples/demo_verified_surprise.py
 
-Only NumPy + Anspectra are used. Everything here is a deterministic
+Only NumPy + AnsFloW are used. Everything here is a deterministic
 *generated* scene / synthetic teacher, not camera footage and not a
 trained model: the point is to show the mechanisms and their accounting,
 not to claim real-world accuracy or speed. For recorded benchmark
@@ -38,10 +38,10 @@ from pathlib import Path
 import numpy as np
 
 try:
-    import anspectra as ans
+    import ansflow as ans
 except ImportError:  # running from a source checkout without installing
     sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-    import anspectra as ans
+    import ansflow as ans
 
 SEED = 0
 FRAMES = 30
@@ -238,7 +238,7 @@ def run_learner():
 
 
 def main():
-    print(f"Anspectra {ans.__version__} demo "
+    print(f"AnsFloW {ans.__version__} demo "
           f"(native accelerator: {ans.native_available()})")
     print("Generated scene + synthetic teacher only -- mechanism demo, "
           "not a\nreal-world accuracy or speed claim.\n")
@@ -246,7 +246,7 @@ def main():
     run_learner()
     print()
     print("Done. Next: benchmarks/dashboard.py --quick for recorded "
-          "benchmarks,\nresearch/anspectra-paper-draft.md for the full "
+          "benchmarks,\nresearch/ansflow-paper-draft.md for the full "
           "design and limitations.")
 
 

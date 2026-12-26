@@ -1,9 +1,9 @@
-"""Anspectra Stage-18: surprise-selected training (CPU/GPU auto)."""
+"""AnsFloW Stage-18: surprise-selected training (CPU/GPU auto)."""
 import torch
 import torch.nn.functional as F
 
-import anspectra as ans
-from anspectra import training as tr
+import ansflow as ans
+from ansflow import training as tr
 
 print("device:", tr.detect_device())  # cuda -> mps -> cpu
 
@@ -26,5 +26,5 @@ for epoch in range(6):
         iter([(x[i:i + 128], y[i:i + 128]) for i in range(0, 512, 128)]))
     print(epoch, "loss", round(results[-1].loss, 3),
           "compute", round(results[-1].compute_ratio, 2))
-tr.save_checkpoint("/tmp/anspectra-stage18.pt", model, step=trainer.step_count)
-print("checkpoint saved; anspectra", ans.__version__)
+tr.save_checkpoint("/tmp/ansflow-stage18.pt", model, step=trainer.step_count)
+print("checkpoint saved; ansflow", ans.__version__)
