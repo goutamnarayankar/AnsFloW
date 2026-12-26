@@ -13,7 +13,8 @@ description = "Tiny CPU-first image and video processing that computes only what
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-authors = [{ name = "Goutam V Narayankar" }]
+authors = [{ name = "Goutam V Narayankar" }, { name = "Anushka V Hiremath" }]
+maintainers = [{ name = "Goutam V Narayankar" }, { name = "Anushka V Hiremath" }]
 keywords = [
     "image-processing",
     "computer-vision",

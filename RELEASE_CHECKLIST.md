@@ -1,4 +1,4 @@
-# Anspectra 1.5.0 Release Checklist
+# AnsFloW 1.5.0 Release Checklist
 
 First public release. Nothing is published until every "Blocked"
 item below is cleared by the maintainer.
@@ -12,9 +12,9 @@ item below is cleared by the maintainer.
 - [x] Full test suite passes (native build); branch coverage measured
       and reported in the audit. Real-framework bridge tests skip
       cleanly when torch/tflite are absent.
-- [x] Pure-Python fallback verified (`ANSPECTRA_DISABLE_NATIVE=1`
-      test subset; sdist install with `ANSPECTRA_NO_NATIVE=1`).
-- [x] `mypy src/anspectra` clean; `py.typed` + `_native.pyi` shipped.
+- [x] Pure-Python fallback verified (`ANSFLOW_DISABLE_NATIVE=1`
+      test subset; sdist install with `ANSFLOW_NO_NATIVE=1`).
+- [x] `mypy src/ansflow` clean; `py.typed` + `_native.pyi` shipped.
 - [x] Native C entry points: checked dimension multiplication,
       halo clamping, buffer-size validation, hostile-input tests.
 - [x] No eval/exec/pickle/subprocess/network code in the package;
@@ -34,7 +34,7 @@ item below is cleared by the maintainer.
 
 - [ ] **GitHub push**: push current tree (incl. `.github/`,
       `SECURITY.md`, `RELEASE_CHECKLIST.md`) to
-      https://github.com/goutamnarayankar/Anspectra `main` with
+      https://github.com/goutamnarayankar/AnsFloW `main` with
       distinct descriptive commits. Verify CI (3.9-3.13) goes green.
 - [ ] **Wheels CI run**: trigger `.github/workflows/wheels.yml`
       (tag `v1.5.0` or workflow_dispatch); verify Linux/macOS
@@ -44,10 +44,10 @@ item below is cleared by the maintainer.
       before publishing, not silently shipped.
 - [ ] **PyPI account/token**: maintainer creates PyPI account,
       enables 2FA, creates a scoped API token and provides it via a
-      secure flow (never in chat). Confirm the name `anspectra` is
+      secure flow (never in chat). Confirm the name `ansflow` is
       still available at upload time.
 - [ ] **Publish**: upload sdist + CI wheels with twine, then verify
-      `pip install anspectra` in a clean venv on at least one
+      `pip install ansflow` in a clean venv on at least one
       non-Linux platform if available.
 - [ ] **Post-publish**: GitHub release notes from CHANGELOG, enable
       private vulnerability reporting (SECURITY.md links to it),

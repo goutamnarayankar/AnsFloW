@@ -1,12 +1,12 @@
-# Contributing to Anspectra
+# Contributing to AnsFloW
 
 Thanks for helping make change-proportional vision faster and safer.
 
 ## Development setup
 
 ```bash
-git clone https://github.com/goutamnarayankar/Anspectra
-cd Anspectra
+git clone https://github.com/goutamnarayankar/AnsFloW
+cd AnsFloW
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
@@ -15,7 +15,7 @@ pip install -e ".[dev]"
 
 ```bash
 pytest
-pytest --cov=anspectra --cov-report=term-missing
+pytest --cov=ansflow --cov-report=term-missing
 ```
 
 Every public API change needs tests, including error cases. Please keep
