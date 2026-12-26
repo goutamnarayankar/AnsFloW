@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anspectra"
-version = "1.2.0"
+version = "1.6.0"
 description = "Tiny CPU-first image and video processing that computes only what changed: delta-tile streaming, tile-cached neural inference and verified-surprise adapter learning"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -22,7 +22,7 @@ keywords = [
     "tiny",
 ]
 classifiers = [
-    "Development Status :: 5 - Production/Stable",
+    "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Operating System :: OS Independent",
@@ -42,6 +42,7 @@ dependencies = ["numpy>=1.23", "Pillow>=9.0"]
 
 [project.optional-dependencies]
 onnx = ["onnxruntime>=1.16"]
+litert = ["ai-edge-litert>=1.0"]
 tflite = ["tflite-runtime>=2.14"]
 torch = ["torch>=2.0"]
 dev = [
@@ -52,16 +53,19 @@ dev = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/goutamnarayankar/anspectra"
-Repository = "https://github.com/goutamnarayankar/anspectra"
-Issues = "https://github.com/goutamnarayankar/anspectra/issues"
-Changelog = "https://github.com/goutamnarayankar/anspectra/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/goutamnarayankar/Anspectra"
+Repository = "https://github.com/goutamnarayankar/Anspectra"
+Issues = "https://github.com/goutamnarayankar/Anspectra/issues"
+Changelog = "https://github.com/goutamnarayankar/Anspectra/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-anspectra = ["py.typed"]
+anspectra = ["py.typed", "*.pyi"]
+
+[tool.setuptools.exclude-package-data]
+anspectra = ["*.c"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

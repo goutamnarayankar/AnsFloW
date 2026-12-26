@@ -1,9 +1,9 @@
-include README.md LICENSE CHANGELOG.md CONTRIBUTING.md pyproject.toml
+include README.md LICENSE CHANGELOG.md CONTRIBUTING.md SECURITY.md RELEASE_CHECKLIST.md pyproject.toml
 recursive-include examples *.py
 recursive-include tests *.py
 global-exclude *.pyc
 prune build
 prune dist
 
-recursive-include src *.c
+recursive-include src *.c *.pyi
 include setup.py

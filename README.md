@@ -15,6 +15,11 @@ pip install anspectra
 
 Requires Python 3.9+, NumPy and Pillow. No GPU or CUDA required.
 
+> **Status:** first public release (beta). The core streaming paths are
+> heavily tested, but real-world validation is still limited — see
+> "Honest limitations" below and benchmark on your own streams before
+> depending on it.
+
 An optional C accelerator (residual/tile-change scan, Cortex tile
 scores, Sobel edges, box blur) builds automatically when a C compiler
 is available and is bit-exact with the NumPy fallback, which is used
@@ -45,6 +50,8 @@ Included operations: `read`, `save`, `grayscale`, `invert`, `brightness`,
 `crop`, `flip`, `blur`, `sharpen`, `edges` (Sobel) and `Pipeline`.
 
 ```python
+import anspectra as ans
+
 out = ans.Pipeline().add(ans.grayscale).add(ans.edges)(img)
 ```
 
@@ -97,6 +104,41 @@ print(result.changed_ratio, result.tiles_computed, result.tiles_reused,
       result.dense_fallback, result.predicted_error_bound)
 ```
 
+### Noise-robust mode for compressed/noisy video
+
+On real compressed footage, codec noise alone dirties ~91% of blocks
+at a change threshold of 2, so the any-pixel rule falls back to dense.
+`noise_robust=True` (bounded/fast only) scores *coherent* motion
+instead: the signed residual is locally averaged, noise cancels,
+motion survives. It adds per-tile noise-floor adaptation, hysteresis,
+illumination compensation with safety escalation, a pan/foliage
+dense pre-check, and periodic dense audits that measure the actual
+error and adapt the threshold.
+
+```python
+import numpy as np
+import anspectra as ans
+
+frame = np.full((256, 256, 3), 30, dtype=np.uint8)
+frame[100:140, 20:60] = 255
+stream = ans.ANSStream(ans.edges, quality="bounded", max_error=16.0,
+                       lipschitz=4.0, block=32, halo=1,
+                       noise_robust=True, audit_every=20)
+result = stream.process(frame)
+print(result.tiles_computed, result.noise_sigma,
+      result.statistical_error_estimate, result.audit_error)
+```
+
+Robust error control is **statistical, not deterministic**: mean
+error is controlled, max error between audits is not. On real
+vtest footage robust `max_error=16` measured 1.17x Anspectra dense
+at mean abs error 1.15 (bounded thr2: 0.60x, dense fallback);
+OpenCV dense was still faster for that cheap operator. See
+[stage-15 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage15-noise-robust-scoring.md) for full tables.
+`Cortex(noise_robust=True)` applies the same idea to tile surprise
+(20th-percentile noise-floor subtraction, capped at 8x threshold), and
+`Runtime(noise_robust=True)` enables both.
+
 ## Cortex: delta neural inference
 
 `Cortex` caches per-tile embeddings from *your* encoder. A surprise
@@ -136,6 +178,39 @@ print(result.surprise_map.shape)
 # Audit against a dense teacher's logits (also advances stream state):
 error = cortex.audit(frame, dense_logits)
 ```
+
+### Batched dirty tiles and the cost council
+
+Reuse pays when the encoder/op is expensive. `batch_encoder(tiles)`
+receives all dirty tiles of one shape stacked as `(n, h, w[, c])` and
+returns `(n, dim)` embeddings in **one** framework call
+(`cheap_batch_encoder` likewise; either can replace its per-tile
+counterpart). Results report `encoder_calls`.
+
+```python
+import numpy as np
+import anspectra as ans
+
+def batch_encoder(tiles):  # (n, 32, 32, 3) -> (n, 2)
+    means = tiles.reshape(len(tiles), -1).mean(axis=1) / 255.0
+    return np.stack([means, 1.0 - means], axis=1)
+
+cortex = ans.Cortex(None, lambda p: p * 4.0, tile=32,
+                    batch_encoder=batch_encoder, noise_robust=True,
+                    cost_aware=True)
+```
+
+`cost_aware=True` (Cortex, ANSStream, Runtime) learns dense/scan/
+region costs on your machine (`anspectra.CostCouncil`) and elects
+dense vs delta by measured cost instead of a fixed dirty ratio:
+cheap ops go dense without paying the scan, expensive ops keep
+delta far beyond 35% dirty, and Cortex dense-refreshes when reuse
+saving no longer covers the scan. Decisions are reported as
+`result.council_decision`. Stage-16 measurements
+([stage-16 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage16-batched-council.md)): batched robust Cortex saves
+~84% encoder compute under sigma=3/6 noise; latency beats
+dense-batched only once the encoder is expensive (1.7x at 8x MLP
+cost, 2.4x at 32x) — for a tiny encoder dense-batched still wins.
 
 ## Verified-surprise adapter learning
 
@@ -201,13 +276,34 @@ high. Audited surprise teaches the bounded adapter; audited error above
 `error_budget` or uncertainty above `uncertainty_threshold` escalates
 that frame to dense compute (unless already dense).
 
-## Model bridges: ONNX / TFLite / PyTorch
+
+## Calibrated uncertainty
+
+Fit `AuditCalibrator` on held-out dense-teacher audit errors to get a
+split-conformal error bound and selective-accept threshold:
+
+```python
+import anspectra as ans
+
+audit_errors = [0.001 * i for i in range(1, 101)]   # from held-out teacher audits
+audit_scores = [0.01 * i for i in range(1, 101)]    # uncertainty at audit time
+calibrator = ans.AuditCalibrator(alpha=0.1).fit(audit_errors, audit_scores)
+print(calibrator.predict_bound())          # marginal bound, exchangeability assumed
+print(calibrator.accept(0.2, 0.05))
+```
+
+Coverage is marginal over exchangeable audit errors, not a per-frame or
+semantic guarantee; distribution shift voids it. Runtime never auto-fits
+the calibrator on its own selected audits.
+
+## Model bridges: ONNX / LiteRT / TFLite / PyTorch
 
 Optional extras, lazy imports — `import anspectra` never needs them:
 
 ```bash
 pip install "anspectra[onnx]"    # ONNX Runtime
-pip install "anspectra[tflite]"  # TensorFlow Lite runtime
+pip install "anspectra[litert]"  # LiteRT (ai-edge-litert)
+pip install "anspectra[tflite]"  # legacy TensorFlow Lite runtime
 pip install "anspectra[torch]"   # PyTorch
 ```
 
@@ -219,16 +315,65 @@ from anspectra import bridges
 # session/interpreter/model object you created yourself:
 if False:  # illustrative: point at your own model files
     encoder = bridges.onnx_encoder("encoder.onnx")
-# encoder = bridges.tflite_encoder("encoder.tflite")
+# encoder = bridges.litert_encoder("encoder.tflite")
+# batch_encoder = bridges.litert_batch_encoder("encoder.tflite")
 # encoder = bridges.torch_encoder(my_torch_model)
 # head = bridges.onnx_head("head.onnx")
 ```
 
 Each bridge returns a `tile -> 1D embedding` callable for `Cortex` /
-`Runtime`. Default preprocessing adds a batch dimension and scales
+`Runtime`; `*_batch_encoder` variants return stacked-tiles ->
+`(n, dim)` for Cortex `batch_encoder` slots (LiteRT/TFLite resize
+the interpreter input to the dirty-tile count). The LiteRT loader
+tries `ai_edge_litert`, then `tflite_runtime`, then `tf.lite`. Default preprocessing adds a batch dimension and scales
 float inputs to 0.0-1.0; pass `preprocess=` for CHW/normalisation/
 quantisation. Missing frameworks raise `bridges.BridgeUnavailableError`
 with install instructions.
+
+## GPU / huge-model training (Stage 18)
+
+`anspectra.training` applies the same idea to PyTorch training: spend
+gradient compute where the surprise is. Backend detection
+(CUDA -> MPS -> CPU), AMP mixed precision, gradient accumulation and
+clipping, microbatch streaming under a memory budget, bounded
+low-rank adapters with a frozen base, gradient-checkpointing helper,
+atomic checkpoints and DDP-ready hooks. PyTorch stays optional and
+lazy (`pip install "anspectra[torch]"`).
+
+```python
+try:
+    import torch
+    import torch.nn.functional as F
+except ImportError:  # optional extra: pip install "anspectra[torch]"
+    torch = None
+from anspectra import training as tr
+
+if torch is not None:
+
+    print(tr.detect_device())  # cuda if present, else mps, else cpu
+    model = torch.nn.Sequential(torch.nn.Linear(32, 128), torch.nn.ReLU(),
+                                tr.BoundedAdapter(torch.nn.Linear(128, 10), rank=4))
+    tr.freeze_except_adapters(model)
+    trainer = tr.Trainer(
+        model, torch.optim.AdamW(
+            [p for p in model.parameters() if p.requires_grad], lr=0.05),
+        lambda out, y: F.cross_entropy(out, y, reduction="none"),
+        tr.TrainingConfig(device="auto", amp=True, selection="loss",
+                          keep_fraction=0.3, audit_every=5,
+                          memory_budget_mb=64))
+    x, y = torch.randn(128, 32), torch.randint(0, 10, (128,))
+    result = trainer.train_step(x, y)
+    print(result.loss, result.compute_ratio, result.device)
+```
+
+`selection="loss"` audits with a no-grad forward and trains only the
+highest-loss fraction (plus periodic dense audit steps);
+`selection="provided"` takes caller surprise scores (e.g. Cortex tile
+scores) for free. Honest scope: this complements PyTorch/TensorFlow
+training, it does not replace them — loss-based selection costs an
+audit forward and biases gradients, so it wins when backward/optimiser
+cost dominates or scores are already known. See
+[stage-18 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage18-gpu-huge-model-training.md).
 
 ## Thread safety
 
@@ -273,16 +418,17 @@ Please read these before relying on Anspectra in production:
   learning, cannot exceed teacher quality, and does not by itself
   prevent all forgetting or poisoning. Validate before trusting adapted
   outputs in safety-critical paths.
-- **Validation is generated-scene, not real-camera footage.**
-  `benchmarks/benchmark_realistic.py` covers surveillance/hand-like
-  scenes with noise, jitter, shadows, illumination change, slow drift
-  and moving camera. Exact mode matched dense output (max error 0) in
-  those tests and was ~1.5-4.4x faster than Anspectra's own dense
-  pipeline on mostly-static scenes, ~1.0x under heavy noise/drift
-  (dense fallback), and slower than native OpenCV dense kernels for
-  cheap ops — Anspectra wins when your operator/model is expensive
-  relative to the residual scan, not against hand-tuned native code
-  for trivial ops. Measure on your data before claiming savings.
+- **Real compressed video is hard for delta processing.**
+  Stage-12/15 validation on OpenCV sample footage
+  ([real-video benchmark](https://github.com/goutamnarayankar/Anspectra/blob/main/benchmarks/benchmark_real_video.py),
+  [noise-robust benchmark](https://github.com/goutamnarayankar/Anspectra/blob/main/benchmarks/benchmark_noise_robust.py)): exact mode stays bit-exact
+  but falls back to dense under codec noise; noise-robust bounded
+  mode beats Anspectra dense by ~1.2-1.6x on mostly-static scenes at
+  mean abs error ~1-1.6 grey levels, with uncontrolled max error
+  between audits, and still loses to OpenCV dense kernels for cheap
+  ops. Anspectra wins when your operator/model is expensive relative
+  to the residual scan, not against hand-tuned native code for
+  trivial ops. Measure on your data before claiming savings.
 - Inputs are 0-255 arrays; float arrays are clipped to that range, not
   treated as 0.0-1.0. NaN/inf, empty and wrong-channel inputs raise.
 
