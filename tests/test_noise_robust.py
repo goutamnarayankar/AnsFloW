@@ -1,10 +1,10 @@
-"""Stage 15: noise-robust surprise scoring (anspectra.noise, ANSStream
+"""Stage 15: noise-robust surprise scoring (ansflow.noise, ANSStream
 noise_robust/audit, Cortex noise floor, Runtime pass-through)."""
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra import core
+import ansflow as ans
+from ansflow import core
 
 
 def op(frame):

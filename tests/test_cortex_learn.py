@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-import anspectra as ans
+import ansflow as ans
 
 rng = np.random.default_rng(0)
 W = rng.normal(0, 0.1, (3, 16))

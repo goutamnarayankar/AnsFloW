@@ -2,8 +2,8 @@
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra.training import balanced_surprise_indices, lr_scale_for_keep
+import ansflow as ans
+from ansflow.training import balanced_surprise_indices, lr_scale_for_keep
 
 
 def _enc(tiles):
@@ -104,10 +104,10 @@ def test_fast_ops_match_and_elect():
     rng = np.random.default_rng(0)
     img = rng.integers(0, 255, (240, 320, 3), dtype=np.uint8)
     out, backend = ans.fast_blur(img, 2, return_backend=True)
-    assert backend in ("anspectra", "opencv")
+    assert backend in ("ansflow", "opencv")
     assert np.abs(out.astype(int) - ans.blur(img, 2).astype(int)).max() <= 1
     out, backend = ans.fast_edges(img, return_backend=True)
-    assert backend in ("anspectra", "opencv")
+    assert backend in ("ansflow", "opencv")
     assert out.shape == (240, 320)
     assert np.abs(out.astype(int) - ans.edges(img).astype(int)).max() <= 2
     assert ans.backend_decisions()

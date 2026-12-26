@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-import anspectra as ans
+import ansflow as ans
 
 
 def rgb(h=64, w=64):
@@ -245,6 +245,6 @@ def test_read_save_roundtrip(tmp_path):
 
 
 def test_version_and_exports():
-    assert ans.__version__ == "1.7.0"
+    assert ans.__version__ == "1.8.0"
     for name in ans.__all__:
         assert hasattr(ans, name), name

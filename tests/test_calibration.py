@@ -4,8 +4,8 @@ import math
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra.calibration import _beta_ppf, _betainc_reg, _clopper_pearson_upper
+import ansflow as ans
+from ansflow.calibration import _beta_ppf, _betainc_reg, _clopper_pearson_upper
 
 
 def test_constructor_validation():

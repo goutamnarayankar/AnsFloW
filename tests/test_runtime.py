@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-import anspectra as ans
+import ansflow as ans
 
 
 def encoder(tile):

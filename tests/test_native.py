@@ -2,8 +2,8 @@
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra import core
+import ansflow as ans
+from ansflow import core
 
 needs_native = pytest.mark.skipif(
     not ans.native_available(), reason="native accelerator not built")
@@ -115,7 +115,7 @@ def test_fallback_when_native_disabled(monkeypatch):
 
 def test_native_rejects_absurd_dimensions():
     """Direct _native calls with overflowing dims raise, never crash."""
-    native = pytest.importorskip("anspectra._native")
+    native = pytest.importorskip("ansflow._native")
     huge = 2 ** 62
     for call in (
         lambda: native.scan(b"", b"", huge, huge, 3, 0, 0, 32),

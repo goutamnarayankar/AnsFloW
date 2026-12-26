@@ -5,8 +5,8 @@ import types
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra import bridges
+import ansflow as ans
+from ansflow import bridges
 
 TILE = np.full((32, 32, 3), 128, np.uint8)
 

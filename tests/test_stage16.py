@@ -5,9 +5,9 @@ import types
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra import bridges
-from anspectra.council import CostCouncil
+import ansflow as ans
+from ansflow import bridges
+from ansflow.council import CostCouncil
 
 
 def enc(tile):
@@ -326,7 +326,7 @@ def test_real_litert_batch_bridge(tmp_path):
     code = s.OperatorCodeT()
     code.builtinCode = s.BuiltinOperator.FULLY_CONNECTED; code.version = 1
     model = s.ModelT(); model.version = 3
-    model.description = "anspectra test encoder"
+    model.description = "ansflow test encoder"
     model.operatorCodes = [code]; model.subgraphs = [sg]
     model.buffers = [buffer(None), buffer(weights), buffer(bias)]
     builder = flatbuffers.Builder(0)

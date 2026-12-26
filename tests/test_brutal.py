@@ -13,8 +13,8 @@ import tracemalloc
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra import bridges
+import ansflow as ans
+from ansflow import bridges
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 OPS = [
@@ -281,7 +281,7 @@ def test_thread_safety_same_and_separate_instances():
 # --- API contract -----------------------------------------------------------
 
 def test_api_contract_every_export():
-    assert ans.__version__ == "1.7.0"
+    assert ans.__version__ == "1.8.0"
     for name in ans.__all__:
         assert hasattr(ans, name), name
     for name in bridges.__all__:
@@ -318,13 +318,13 @@ def test_readme_examples_execute(tmp_path, monkeypatch):
 
 def test_packaging_metadata():
     text = (ROOT / "pyproject.toml").read_text()
-    assert 'name = "anspectra"' in text
-    assert 'version = "1.7.0"' in text
+    assert 'name = "ansflow"' in text
+    assert 'version = "1.8.0"' in text
     assert 'license = "MIT"' in text
     for extra in ("onnx", "tflite", "torch", "dev"):
         assert re.search(rf"^{extra} = \[", text, flags=re.M), extra
     assert (ROOT / "LICENSE").exists()
-    assert (ROOT / "src" / "anspectra" / "py.typed").exists()
+    assert (ROOT / "src" / "ansflow" / "py.typed").exists()
     changelog = (ROOT / "CHANGELOG.md").read_text()
     assert "[1.1.0]" in changelog and "[1.0.0]" in changelog
 
@@ -372,7 +372,7 @@ def test_benchmark_regression_mostly_static_wins():
 
 
 def test_coverage_edges_large_blur_and_masks():
-    from anspectra.core import _changed_mask
+    from ansflow.core import _changed_mask
 
     img = np.full((20, 20), 100, np.uint8)
     assert np.all(ans.blur(img, 12) == 100)  # cumsum path, radius > 8

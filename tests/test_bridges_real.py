@@ -2,8 +2,8 @@
 
 Each test skips cleanly when its framework is not installed, so the
 default (NumPy-only) suite is unaffected. Run them in venvs with the
-framework installed, e.g. ``pip install anspectra[torch]`` or
-``pip install anspectra[tflite]`` (or full TensorFlow, whose
+framework installed, e.g. ``pip install ansflow[torch]`` or
+``pip install ansflow[tflite]`` (or full TensorFlow, whose
 ``tf.lite`` the bridge uses as a fallback).
 
 The two tiny .tflite models are embedded as base64 so the TFLite tests
@@ -23,8 +23,8 @@ import base64
 import numpy as np
 import pytest
 
-import anspectra as ans
-from anspectra import bridges
+import ansflow as ans
+from ansflow import bridges
 
 TILE = np.full((32, 32, 3), 128, np.uint8)
 FRAME = np.full((64, 64, 3), 30, np.uint8)

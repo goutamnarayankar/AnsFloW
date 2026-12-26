@@ -2,7 +2,7 @@
 import numpy as np
 import pytest
 
-import anspectra as ans
+import ansflow as ans
 
 
 def scene(h=64, w=64, value=30):
@@ -311,7 +311,7 @@ def test_stream_full_scan_dense_fallback():
 
 
 def test_composite_tile_channel_branches():
-    from anspectra.core import _composite_tile
+    from ansflow.core import _composite_tile
     # 2D canvas, RGB tile -> grayscale
     canvas = np.zeros((4, 4), np.uint8)
     _composite_tile(canvas, np.full((2, 2, 3), 255, np.uint8), 0, 2, 0, 2)
