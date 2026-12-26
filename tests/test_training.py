@@ -190,4 +190,4 @@ def test_config_validation_and_unavailable_device():
 def test_public_exports():
     assert ans.training is tr
     assert ans.Trainer is tr.Trainer
-    assert ans.__version__ == "1.6.0"
+    assert ans.__version__ == "1.7.0"
