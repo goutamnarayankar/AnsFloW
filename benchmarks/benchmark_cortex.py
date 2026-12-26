@@ -8,7 +8,7 @@ import time
 
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 rng = np.random.default_rng(7)
 W1 = rng.normal(0, 0.08, (12, 64)).astype(np.float32)

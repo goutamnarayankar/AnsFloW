@@ -59,7 +59,7 @@ from pathlib import Path
 
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 SIZE, TILE = 192, 32
 GRID = SIZE // TILE            # 6
@@ -370,7 +370,7 @@ def main() -> None:
     rng = np.random.default_rng(args.seed)
     model = TinyMLP(np.random.default_rng(args.seed + 1))
     macs_per_tile = IN_DIM * HIDDEN + HIDDEN * EMB_DIM
-    print(f"anspectra {ans.__version__} native_available={ans.native_available()} "
+    print(f"ansflow {ans.__version__} native_available={ans.native_available()} "
           f"numpy {np.__version__} python {platform.python_version()} "
           f"{platform.machine()}")
     print(f"model: tile MLP 256->{HIDDEN}->{EMB_DIM} + mean-pool head, "
@@ -394,7 +394,7 @@ def main() -> None:
           f"acc {np.mean(accs[-50:]):.3f}; "
           f"held-out val accuracy (1000 frames) {val_acc:.3f}")
 
-    results = {"anspectra": ans.__version__,
+    results = {"ansflow": ans.__version__,
                "native_available": ans.native_available(),
                "numpy": np.__version__,
                "python": platform.python_version(),

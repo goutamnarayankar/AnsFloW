@@ -4,7 +4,7 @@ import time
 
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 try:
     import cv2

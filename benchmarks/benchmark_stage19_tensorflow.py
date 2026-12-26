@@ -1,11 +1,11 @@
-"""Stage-19: Anspectra vs TensorFlow, same model/data, CPU.
+"""Stage-19: AnsFloW vs TensorFlow, same model/data, CPU.
 
 Inference: identical Keras CNN tile encoder+head. TensorFlow dense runs
-every tile every frame; Anspectra Cortex calls the *same* TF encoder
+every tile every frame; AnsFloW Cortex calls the *same* TF encoder
 only on surprise-dirty tiles and reuses cached embeddings.
 Training: identical Keras CNN; dense fit vs surprise-selected
-(anspectra.training.select_surprising, keep 30% + dense audit epoch
-every 3rd) -- Anspectra Trainer itself is PyTorch, so selection logic
+(ansflow.training.select_surprising, keep 30% + dense audit epoch
+every 3rd) -- AnsFloW Trainer itself is PyTorch, so selection logic
 is applied to TF train_on_batch and labelled as such.
 Run: python benchmarks/benchmark_stage19_tensorflow.py
 """
@@ -20,8 +20,8 @@ os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 import numpy as np
 import tensorflow as tf
 
-import anspectra as ans
-from anspectra.training import select_surprising
+import ansflow as ans
+from ansflow.training import select_surprising
 
 rng = np.random.default_rng(0)
 CLASSES, TILE, GRID = 5, 32, 6          # 192x192 frame, 36 tiles
@@ -81,7 +81,7 @@ def main():
     tf.random.set_seed(0)
     encoder, head = make_encoder(), make_head()
     # Train encoder+head jointly on tiles (mean-pool of 1 tile = itself),
-    # then split: same weights serve dense TF and Anspectra Cortex.
+    # then split: same weights serve dense TF and AnsFloW Cortex.
     x, y = tile_dataset()
     joint_in = tf.keras.Input((TILE, TILE, 3))
     joint = tf.keras.Model(joint_in, head(encoder(joint_in)))
@@ -108,7 +108,7 @@ def main():
         return median_ms(lambda f: (lambda r: (r.prediction, r.compute_ratio))
                          (cortex.process(f)), frames)
 
-    results = {"tf_version": tf.__version__, "anspectra": ans.__version__,
+    results = {"tf_version": tf.__version__, "ansflow": ans.__version__,
                "tile_acc": tile_acc, "params": int(encoder.count_params()
                                                    + head.count_params())}
     for mode in ("static", "motion", "noise"):
@@ -119,7 +119,7 @@ def main():
         d_ms, d_pred, _ = median_ms(dense, frames)
         c_ms, c_pred, ratio = cortex_run(frames)
         results[mode] = {
-            "tf_dense_ms": d_ms, "anspectra_ms": c_ms,
+            "tf_dense_ms": d_ms, "ansflow_ms": c_ms,
             "speedup": d_ms / c_ms, "compute_ratio": ratio,
             "tf_acc": float(np.mean(np.array(d_pred) == labels)),
             "ans_acc": float(np.mean(np.array(c_pred) == labels)),
@@ -154,7 +154,7 @@ def main():
 
     # ---- import time + installed size (fresh subprocesses)
     for name, code in (("tensorflow", "import tensorflow"),
-                       ("anspectra", "import anspectra")):
+                       ("ansflow", "import ansflow")):
         ts = []
         for _ in range(3):
             s = time.perf_counter()

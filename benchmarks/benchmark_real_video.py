@@ -8,26 +8,26 @@ project; files are the project's own test videos):
   tree.avi   320x240 15 fps  wind-blown tree, motion almost everywhere
              https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/tree.avi
 
-Download them yourself (they are NOT bundled with anspectra), e.g.:
+Download them yourself (they are NOT bundled with ansflow), e.g.:
 
-  mkdir -p /tmp/anspectra-stage12
-  curl -L -o /tmp/anspectra-stage12/vtest.avi <url above>
-  curl -L -o /tmp/anspectra-stage12/tree.avi  <url above>
+  mkdir -p /tmp/ansflow-stage12
+  curl -L -o /tmp/ansflow-stage12/vtest.avi <url above>
+  curl -L -o /tmp/ansflow-stage12/tree.avi  <url above>
 
 or pass ``--download DIR`` and this script fetches them there with urllib.
 Decoding and the OpenCV-dense baseline need OpenCV (``pip install
-opencv-python-headless``; a venv is fine, anspectra itself does not depend
+opencv-python-headless``; a venv is fine, ansflow itself does not depend
 on it).  Without cv2 the script exits with that blocker instead of faking
 numbers.
 
-Operator (local, halo 3): anspectra ``edges(blur(frame, radius=2))``.
+Operator (local, halo 3): ansflow ``edges(blur(frame, radius=2))``.
 OpenCV dense is the closest equivalent pipeline, ``cv2.blur(frame,(5,5))``
 (5x5 box blur) -> ``COLOR_RGB2GRAY`` -> Sobel gx/gy (ksize=3) -> magnitude.
 Kernel semantics match except border handling (OpenCV reflect-101 vs
-anspectra edge padding) and grayscale rounding (OpenCV rounds, anspectra
+ansflow edge padding) and grayscale rounding (OpenCV rounds, ansflow
 truncates to uint8 -- a ~0.5 grey-level bias Sobel amplifies to a mean
 edge difference around 1.5 levels on vtest, with large differences only
-at the image border).  Its output difference vs anspectra dense is that
+at the image border).  Its output difference vs ansflow dense is that
 implementation difference, reported as such, not an accuracy error.
 
 Methods per clip/condition:
@@ -59,7 +59,7 @@ fixed order on a possibly shared CPU: treat small latency differences as
 noise, large ones as signal.  Accuracy/compute-ratio numbers are exact
 for the decoded frames regardless of timing noise.  For controlled
 single-thread numbers run with OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
-MKL_NUM_THREADS=1 (anspectra's native code uses OpenMP; this script pins
+MKL_NUM_THREADS=1 (ansflow's native code uses OpenMP; this script pins
 OpenCV to one thread itself).  ``region_area`` is the fraction of frame
 pixels inside ANSStream's merged dirty-region bounding rectangles,
 recomputed here from the reported changed_mask: it can far exceed the
@@ -69,9 +69,9 @@ equals the dirty-tile ratio; for dense methods it is 1.
 
 Usage:
   PYTHONPATH=src python benchmarks/benchmark_real_video.py \
-      --video /tmp/anspectra-stage12/vtest.avi \
-      --video /tmp/anspectra-stage12/tree.avi --frames 200
-  PYTHONPATH=src python benchmarks/benchmark_real_video.py --download /tmp/anspectra-stage12
+      --video /tmp/ansflow-stage12/vtest.avi \
+      --video /tmp/ansflow-stage12/tree.avi --frames 200
+  PYTHONPATH=src python benchmarks/benchmark_real_video.py --download /tmp/ansflow-stage12
 Add ``--json PATH`` to also write machine-readable results.
 """
 from __future__ import annotations
@@ -87,7 +87,7 @@ from pathlib import Path
 
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 SAMPLE_URLS = {
     "vtest.avi":
@@ -318,7 +318,7 @@ def main() -> None:
             "BLOCKER: OpenCV (cv2) is not importable in this environment, "
             "so real-video decoding and the OpenCV-dense baseline cannot "
             "run. Install opencv-python-headless (e.g. in a venv) and "
-            "re-run; anspectra itself does not depend on it.")
+            "re-run; ansflow itself does not depend on it.")
 
     paths = list(args.video)
     if args.download:
@@ -334,7 +334,7 @@ def main() -> None:
         parser.error("give --video PATH (repeatable) or --download DIR")
 
     conditions = [c.strip() for c in args.conditions.split(",") if c.strip()]
-    print(f"anspectra {ans.__version__} native_available={ans.native_available()} "
+    print(f"ansflow {ans.__version__} native_available={ans.native_available()} "
           f"opencv {cv2.__version__} numpy {np.__version__} "
           f"python {platform.python_version()} {platform.machine()}")
     print("op = edges(blur(radius=2)), halo=3, block/tile=32, "
@@ -378,7 +378,7 @@ def main() -> None:
 
     if args.json:
         Path(args.json).write_text(json.dumps(
-            {"anspectra": ans.__version__,
+            {"ansflow": ans.__version__,
              "native_available": ans.native_available(),
              "opencv": cv2.__version__, "numpy": np.__version__,
              "python": platform.python_version(),

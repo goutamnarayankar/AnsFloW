@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anspectra benchmark dashboard</title>
+<title>AnsFloW benchmark dashboard</title>
 <style>
 :root { color-scheme: light dark; --bg:#f7f7f5; --card:#ffffff;
   --text:#1c1e21; --muted:#5b6068; --border:#e2e2dc; --accent:#2563eb;
@@ -50,7 +50,7 @@ footer { color:var(--muted); font-size:14px; }
 </head>
 <body>
 <main>
-  <h1>Anspectra benchmark dashboard</h1>
+  <h1>AnsFloW benchmark dashboard</h1>
   <p class="lede">Compute only what changed: recorded generated-scene
   results from the research reports, plus an optional quick rerun on
   this machine. Generated 2026-12-25 21:16 UTC by
@@ -62,7 +62,7 @@ footer { color:var(--muted); font-size:14px; }
     <ul><li>All recorded scenes are generated/synthetic. No real-camera footage, no trained CNN/ViT, and no task-accuracy measurement is claimed.</li>
 <li>Recorded numbers predate the 1.2.0 optional native C accelerator; rerun benchmarks/benchmark_native.py and benchmarks/benchmark_realistic.py for current-machine figures.</li>
 <li>Exact mode matched dense output (max error 0) in the Stage 3 test because the operator is local and the halo is correct. Bounded/fast modes and black-box models carry no such guarantee -- audit them.</li>
-<li>Anspectra wins when change is sparse and/or the operator/model is expensive relative to the residual scan. Against hand-tuned native dense kernels for trivial ops, or under heavy noise/drift, expect ~1.0x (dense fallback) or slower. Measure on your own data.</li></ul>
+<li>AnsFloW wins when change is sparse and/or the operator/model is expensive relative to the residual scan. Against hand-tuned native dense kernels for trivial ops, or under heavy noise/drift, expect ~1.0x (dense fallback) or slower. Measure on your own data.</li></ul>
   </div>
 
   <section class="card">
@@ -103,7 +103,7 @@ footer { color:var(--muted); font-size:14px; }
 <rect x="682.6" y="71.8" width="21.6" height="210.2" rx="3" fill="#e5a13d"/><text x="693.4" y="67.8" text-anchor="middle" class="bar-value">134.4</text>
 <rect x="707.1" y="236.9" width="21.6" height="45.1" rx="3" fill="#2563eb"/><text x="717.9" y="232.9" text-anchor="middle" class="bar-value">28.8</text>
 <text x="694.9" y="300" text-anchor="middle" class="axis">100% changed</text>
-<rect x="56" y="314" width="12" height="12" rx="2" fill="#9aa3af"/><text x="73" y="325" class="axis">Dense Anspectra</text>
+<rect x="56" y="314" width="12" height="12" rx="2" fill="#9aa3af"/><text x="73" y="325" class="axis">Dense AnsFloW</text>
 <rect x="219" y="314" width="12" height="12" rx="2" fill="#e5a13d"/><text x="236" y="325" class="axis">Fixed 32px tiles</text>
 <rect x="390" y="314" width="12" height="12" rx="2" fill="#2563eb"/><text x="407" y="325" class="axis">ANS adaptive</text>
 <text x="744" y="325" text-anchor="end" class="axis">median ms/frame, lower is better</text>
@@ -171,7 +171,7 @@ footer { color:var(--muted); font-size:14px; }
   
 <section class="card">
   <h2>Quick local rerun (this machine, generated scene)</h2>
-  <p class="source">Anspectra 1.2.0,
+  <p class="source">AnsFloW 1.2.0,
   native accelerator: False.
   Smoke check only -- small frame counts, synthetic encoder, timings
   vary by machine and load. Not comparable head-to-head with the
@@ -193,7 +193,7 @@ footer { color:var(--muted); font-size:14px; }
 <text x="744" y="325" text-anchor="end" class="axis">median ms/frame, lower is better</text>
 </svg>
   <table>
-    <tr><th>Check</th><th>Dense ms</th><th>Anspectra ms</th>
+    <tr><th>Check</th><th>Dense ms</th><th>AnsFloW ms</th>
         <th>Speedup</th><th>Error vs dense</th></tr>
     <tr><td>ANSStream exact edges, 1280x720,
         mean changed 0.35%</td>
@@ -218,7 +218,7 @@ footer { color:var(--muted); font-size:14px; }
     <code>python benchmarks/benchmark_realistic.py</code>,
     <code>python benchmarks/benchmark_native.py</code>,
     <code>python examples/demo_verified_surprise.py</code>.
-    Design and limitations: <code>research/anspectra-paper-draft.md</code>.</p>
+    Design and limitations: <code>research/ansflow-paper-draft.md</code>.</p>
   </footer>
 </main>
 </body>

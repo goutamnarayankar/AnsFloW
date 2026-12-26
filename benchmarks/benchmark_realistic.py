@@ -1,4 +1,4 @@
-"""Realistic generated-scene benchmark: dense vs Anspectra vs OpenCV.
+"""Realistic generated-scene benchmark: dense vs AnsFloW vs OpenCV.
 
 Scenes (deterministic, generated): surveillance room and hand-like
 silhouette with moving object, sensor noise, camera jitter, moving
@@ -16,7 +16,7 @@ import time
 
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 
 def surveillance(frames, h, w, rng):
@@ -103,7 +103,7 @@ def main():
     except ImportError:
         cv2 = None
         cv2_note = "OpenCV unavailable (not installed in this environment)"
-    print(f"Anspectra {ans.__version__} realistic benchmark "
+    print(f"AnsFloW {ans.__version__} realistic benchmark "
           f"{w}x{h}, {args.frames} frames/scene, op=blur(r=2)->edges")
     print(cv2_note)
     header = (f"{'scene/condition':38} {'dense ms':>9} {'ANS-exact':>10} "

@@ -10,8 +10,8 @@ import time
 import torch
 import torch.nn.functional as F
 
-import anspectra as ans
-from anspectra import training as tr
+import ansflow as ans
+from ansflow import training as tr
 
 
 def make_data(n=4096, dim=256, classes=10, seed=0):

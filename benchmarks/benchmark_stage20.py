@@ -4,7 +4,7 @@
    Cortex dense-fallback (default), Cortex noise_robust.
 2) TF training: dense vs stage-19 top-loss selection vs stage-20
    stratified surprise+replay with LR scaling (+audit mixing).
-3) Cheap ops: Anspectra native vs OpenCV dense vs fast_* election.
+3) Cheap ops: AnsFloW native vs OpenCV dense vs fast_* election.
 Run: python benchmarks/benchmark_stage20.py
 """
 import json
@@ -15,8 +15,8 @@ import time
 os.environ.setdefault("TF_CPP_MIN_LOG_LEVEL", "3")
 import numpy as np
 
-import anspectra as ans
-from anspectra.training import balanced_surprise_indices, lr_scale_for_keep
+import ansflow as ans
+from ansflow.training import balanced_surprise_indices, lr_scale_for_keep
 
 rng = np.random.default_rng(0)
 CLASSES, TILE, GRID = 5, 32, 6
@@ -83,7 +83,7 @@ def cheap_ops():
                 else ans.fastops.clear_backend_cache()
             fast()  # calibrate election (amortised, excluded below)
             row = {}
-            for label, fn in [("anspectra", native), ("opencv", cv),
+            for label, fn in [("ansflow", native), ("opencv", cv),
                               ("fast_elected", fast)]:
                 ts = []
                 for _ in range(15):
@@ -99,7 +99,7 @@ def cheap_ops():
 
 def main():
     import tensorflow as tf
-    results = {"anspectra": ans.__version__, "tf": tf.__version__}
+    results = {"ansflow": ans.__version__, "tf": tf.__version__}
 
     def make_encoder():
         inp = tf.keras.Input((TILE, TILE, 3))
@@ -178,7 +178,7 @@ def main():
                 loss = tf.keras.losses.sparse_categorical_crossentropy(
                     y, logits, from_logits=True).numpy()
                 if variant == "stage19":
-                    from anspectra.training import select_surprising
+                    from ansflow.training import select_surprising
                     idx = select_surprising(loss, keep_fraction=0.3)
                 else:
                     idx = balanced_surprise_indices(

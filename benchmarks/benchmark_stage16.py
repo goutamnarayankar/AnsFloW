@@ -30,8 +30,8 @@ from pathlib import Path
 
 import numpy as np
 
-import anspectra as ans
-from anspectra import bridges
+import ansflow as ans
+from ansflow import bridges
 
 _spec = importlib.util.spec_from_file_location(
     "benchmark_trained_model",
@@ -204,7 +204,7 @@ def litert_section(tmpdir):
     code = s.OperatorCodeT()
     code.builtinCode = s.BuiltinOperator.FULLY_CONNECTED; code.version = 1
     model = s.ModelT(); model.version = 3
-    model.description = "anspectra stage16 encoder"
+    model.description = "ansflow stage16 encoder"
     model.operatorCodes = [code]; model.subgraphs = [sg]
     model.buffers = [buffer(None), buffer(weights), buffer(bias)]
     builder = flatbuffers.Builder(0)
@@ -277,7 +277,7 @@ def main():
 
     rng = np.random.default_rng(args.seed)
     model = btm.TinyMLP(np.random.default_rng(args.seed + 1))
-    print(f"anspectra {ans.__version__} native={ans.native_available()} "
+    print(f"ansflow {ans.__version__} native={ans.native_available()} "
           f"numpy {np.__version__} python {platform.python_version()}")
     start = time.perf_counter()
     for step in range(args.steps):
@@ -288,7 +288,7 @@ def main():
     val = model.accuracy(np.random.default_rng(args.seed + 2), 1000)
     print(f"trained {args.steps} steps in {time.perf_counter()-start:.1f}s "
           f"val_acc={val:.3f}")
-    results = {"anspectra": ans.__version__, "val_accuracy": val,
+    results = {"ansflow": ans.__version__, "val_accuracy": val,
                "conditions": {}}
     for condition, sigma in (("clean", 0.0), ("noise-sigma3", 3.0),
                              ("noise-sigma6", 6.0)):

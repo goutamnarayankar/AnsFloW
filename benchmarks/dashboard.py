@@ -21,7 +21,7 @@ Two kinds of numbers appear, and they are labelled differently on purpose:
   benchmarks or for ``benchmark_realistic.py`` / ``benchmark_native.py``.
 
 Only the standard library is needed to render the recorded page;
-``--quick`` additionally needs NumPy + Anspectra.
+``--quick`` additionally needs NumPy + AnsFloW.
 """
 import argparse
 import html
@@ -40,7 +40,7 @@ STAGE3_ENV = ("Local Linux VM, Python/NumPy, 1280x720 synthetic RGB frames. "
               "OpenCV was not installed in that environment, so the OpenCV "
               "comparison was pending. Controlled synthetic results, not "
               "real-world proof.")
-# changed area %, dense Anspectra ms, fixed 32px tiles ms, ANS adaptive ms,
+# changed area %, dense AnsFloW ms, fixed 32px tiles ms, ANS adaptive ms,
 # max error vs dense (exact-mode Sobel edges)
 STAGE3_ROWS = [
     (0,   28.42, 11.61,  9.02, 0),
@@ -84,7 +84,7 @@ CAVEATS = [
     "Exact mode matched dense output (max error 0) in the Stage 3 test "
     "because the operator is local and the halo is correct. Bounded/fast "
     "modes and black-box models carry no such guarantee -- audit them.",
-    "Anspectra wins when change is sparse and/or the operator/model is "
+    "AnsFloW wins when change is sparse and/or the operator/model is "
     "expensive relative to the residual scan. Against hand-tuned native "
     "dense kernels for trivial ops, or under heavy noise/drift, expect "
     "~1.0x (dense fallback) or slower. Measure on your own data.",
@@ -97,10 +97,10 @@ CAVEATS = [
 def run_quick():
     """Small generated-scene smoke benchmark. Returns a dict of results."""
     try:
-        import anspectra as ans
+        import ansflow as ans
     except ImportError:  # source checkout without installing
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-        import anspectra as ans
+        import ansflow as ans
     import numpy as np
 
     def median_after_first(times_ms):
@@ -183,7 +183,7 @@ def run_quick():
         ratios.append(result.compute_ratio)
 
     return {
-        "anspectra_version": ans.__version__,
+        "ansflow_version": ans.__version__,
         "native_available": bool(ans.native_available()),
         "frames": frames_n,
         "stream_size": f"{w}x{h}",
@@ -317,7 +317,7 @@ def render_html(quick=None):
     stage3_chart = bar_chart(
         "Stage 3: exact-mode Sobel edges, 1280x720 synthetic",
         [f"{row[0]}% changed" for row in STAGE3_ROWS],
-        [("Dense Anspectra", "#9aa3af", [r[1] for r in STAGE3_ROWS]),
+        [("Dense AnsFloW", "#9aa3af", [r[1] for r in STAGE3_ROWS]),
          ("Fixed 32px tiles", "#e5a13d", [r[2] for r in STAGE3_ROWS]),
          ("ANS adaptive", "#2563eb", [r[3] for r in STAGE3_ROWS])])
 
@@ -358,14 +358,14 @@ def render_html(quick=None):
         quick_html = f"""
 <section class="card">
   <h2>Quick local rerun (this machine, generated scene)</h2>
-  <p class="source">Anspectra {esc(quick['anspectra_version'])},
+  <p class="source">AnsFloW {esc(quick['ansflow_version'])},
   native accelerator: {esc(quick['native_available'])}.
   Smoke check only -- small frame counts, synthetic encoder, timings
   vary by machine and load. Not comparable head-to-head with the
   recorded Stage 3/7 setups above.</p>
   {quick_chart}
   <table>
-    <tr><th>Check</th><th>Dense ms</th><th>Anspectra ms</th>
+    <tr><th>Check</th><th>Dense ms</th><th>AnsFloW ms</th>
         <th>Speedup</th><th>Error vs dense</th></tr>
     <tr><td>ANSStream exact edges, {esc(quick['stream_size'])},
         mean changed {quick['stream_mean_changed_pct']:.2f}%</td>
@@ -391,12 +391,12 @@ def render_html(quick=None):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anspectra benchmark dashboard</title>
+<title>AnsFloW benchmark dashboard</title>
 <style>{CSS}</style>
 </head>
 <body>
 <main>
-  <h1>Anspectra benchmark dashboard</h1>
+  <h1>AnsFloW benchmark dashboard</h1>
   <p class="lede">Compute only what changed: recorded generated-scene
   results from the research reports, plus an optional quick rerun on
   this machine. Generated {esc(generated)} by
@@ -465,7 +465,7 @@ def render_html(quick=None):
     <code>python benchmarks/benchmark_realistic.py</code>,
     <code>python benchmarks/benchmark_native.py</code>,
     <code>python examples/demo_verified_surprise.py</code>.
-    Design and limitations: <code>research/anspectra-paper-draft.md</code>.</p>
+    Design and limitations: <code>research/ansflow-paper-draft.md</code>.</p>
   </footer>
 </main>
 </body>

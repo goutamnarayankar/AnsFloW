@@ -28,12 +28,12 @@ ratio, dense-fallback fraction, region area ratio. Timing is
 single-pass back-to-back on a possibly shared CPU: small differences
 are noise. For controlled single-thread numbers run with
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 (this
-script pins OpenCV to one thread; anspectra native uses OpenMP).
+script pins OpenCV to one thread; ansflow native uses OpenMP).
 
 Usage:
   PYTHONPATH=src python benchmarks/benchmark_noise_robust.py \
-      --video /tmp/anspectra-stage12/vtest.avi \
-      --video /tmp/anspectra-stage12/tree.avi --frames 200
+      --video /tmp/ansflow-stage12/vtest.avi \
+      --video /tmp/ansflow-stage12/tree.avi --frames 200
   ... --download DIR   (fetch the OpenCV samples first)
 Add ``--json PATH`` for machine-readable results. Without cv2 the
 script exits with that blocker (decoding + OpenCV baseline need it);
@@ -52,7 +52,7 @@ from pathlib import Path
 
 import numpy as np
 
-import anspectra as ans
+import ansflow as ans
 
 SAMPLE_URLS = {
     "vtest.avi":
@@ -291,7 +291,7 @@ def main() -> None:
     parser.add_argument("--json", metavar="PATH")
     args = parser.parse_args()
 
-    print(f"anspectra {ans.__version__} native_available={ans.native_available()} "
+    print(f"ansflow {ans.__version__} native_available={ans.native_available()} "
           f"opencv {cv2.__version__ if cv2 else 'absent'} "
           f"numpy {np.__version__} python {platform.python_version()} "
           f"{platform.machine()}")
@@ -357,7 +357,7 @@ def main() -> None:
                       f"{row['region_area_ratio_mean']:7.3f}")
     if args.json:
         Path(args.json).write_text(json.dumps(
-            {"anspectra": ans.__version__,
+            {"ansflow": ans.__version__,
              "native_available": ans.native_available(),
              "opencv": cv2.__version__ if cv2 else None,
              "numpy": np.__version__,

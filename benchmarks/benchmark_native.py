@@ -8,8 +8,8 @@ import time
 
 import numpy as np
 
-import anspectra as ans
-from anspectra import core
+import ansflow as ans
+from ansflow import core
 
 
 def scene(h, w, step):
