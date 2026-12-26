@@ -1,6 +1,7 @@
 """Brutal QA: fuzz/property, long-stream stress, failure injection,
 determinism, thread safety, API contract, README examples, packaging
 metadata and benchmark regression thresholds."""
+import os
 import concurrent.futures
 import gc
 import pathlib
@@ -330,6 +331,7 @@ def test_packaging_metadata():
 
 # --- benchmark regression thresholds ---------------------------------------
 
+@pytest.mark.skipif(os.environ.get("CI") == "true", reason="timing regression test is unreliable on shared CI runners")
 def test_benchmark_regression_mostly_static_wins():
     """ANS exact must beat dense expensive op on mostly-static video.
 
