@@ -106,7 +106,7 @@ static PyObject *native_scan(PyObject *self, PyObject *args) {
             }
         }
     }
-    PyObject *dirty_bytes = PyBytes_FromStringAndSize(
+    PyObject *dirty_bytes = PyByteArray_FromStringAndSize(
         (const char *)dirty, (Py_ssize_t)by * bx);
     free(dirty);
     PyBuffer_Release(&cur);
@@ -174,9 +174,9 @@ static PyObject *native_tile_scores(PyObject *self, PyObject *args) {
             totals[ty * bx + tx] = total;
         }
     }
-    PyObject *out = PyBytes_FromStringAndSize(NULL, (Py_ssize_t)by * bx * 4);
+    PyObject *out = PyByteArray_FromStringAndSize(NULL, (Py_ssize_t)by * bx * 4);
     if (out) {
-        float *scores = (float *)PyBytes_AS_STRING(out);
+        float *scores = (float *)PyByteArray_AS_STRING(out);
         for (long ty = 0; ty < by; ty++) {
             long th = tile < h - ty * tile ? tile : h - ty * tile;
             for (long tx = 0; tx < bx; tx++) {
@@ -398,10 +398,10 @@ static PyObject *native_robust_scan(PyObject *self, PyObject *args) {
             }
         }
     }
-    PyObject *out = PyBytes_FromStringAndSize(
+    PyObject *out = PyByteArray_FromStringAndSize(
         NULL, (Py_ssize_t)nblocks * 4 * 4);
     if (out) {
-        float *stats = (float *)PyBytes_AS_STRING(out);
+        float *stats = (float *)PyByteArray_AS_STRING(out);
         for (size_t blk = 0; blk < nblocks; blk++) {
             double count = sample_count[blk] > 0
                          ? (double)sample_count[blk] : 1.0;
@@ -452,14 +452,14 @@ static PyObject *native_sobel(PyObject *self, PyObject *args) {
     if (get_buffer(obj, &view, expected) < 0) return NULL;
     const unsigned char *a = view.buf;
     unsigned char *gray = malloc((size_t)h * w);
-    PyObject *out = PyBytes_FromStringAndSize(NULL, (Py_ssize_t)h * w);
+    PyObject *out = PyByteArray_FromStringAndSize(NULL, (Py_ssize_t)h * w);
     if (!gray || !out) {
         free(gray); Py_XDECREF(out); PyBuffer_Release(&view);
         return PyErr_NoMemory();
     }
     #pragma omp parallel for schedule(static)
     for (long i = 0; i < h * w; i++) gray[i] = (unsigned char)gray_at(a + (size_t)i * c, c);
-    unsigned char *dst = (unsigned char *)PyBytes_AS_STRING(out);
+    unsigned char *dst = (unsigned char *)PyByteArray_AS_STRING(out);
 #pragma omp parallel for schedule(static)
     for (long y = 0; y < h; y++) {
         long ym = y > 0 ? y - 1 : 0, yp = y < h - 1 ? y + 1 : h - 1;
@@ -469,8 +469,9 @@ static PyObject *native_sobel(PyObject *self, PyObject *args) {
                    - (gray[ym * w + xm] + 2 * gray[y * w + xm] + gray[yp * w + xm]);
             int gy = (gray[yp * w + xm] + 2 * gray[yp * w + x] + gray[yp * w + xp])
                    - (gray[ym * w + xm] + 2 * gray[ym * w + x] + gray[ym * w + xp]);
-            double mag = sqrt((double)gx * gx + (double)gy * gy);
-            dst[y * w + x] = (unsigned char)(mag > 255.0 ? 255 : (int)mag);
+            int sq = gx * gx + gy * gy;
+            dst[y * w + x] = (unsigned char)(
+                sq >= 65025 ? 255 : (int)sqrtf((float)sq));
         }
     }
     free(gray);
@@ -1119,7 +1120,7 @@ static PyObject *native_box_blur(PyObject *self, PyObject *args) {
         return NULL;
     }
     if (get_buffer(obj, &view, expected) < 0) return NULL;
-    PyObject *out = PyBytes_FromStringAndSize(NULL, expected);
+    PyObject *out = PyByteArray_FromStringAndSize(NULL, expected);
     if (!out) {
         PyBuffer_Release(&view);
         return PyErr_NoMemory();
@@ -1128,7 +1129,7 @@ static PyObject *native_box_blur(PyObject *self, PyObject *args) {
     long denom = size * size;
     struct blur_params p;
     p.src = view.buf;
-    p.dst = (unsigned char *)PyBytes_AS_STRING(out);
+    p.dst = (unsigned char *)PyByteArray_AS_STRING(out);
     p.h = h; p.w = w; p.c = c; p.radius = radius;
     p.use_f32 = denom <= 1089;
     p.scale_f32 = (float)(1.0 / (double)denom);

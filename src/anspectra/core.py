@@ -273,7 +273,7 @@ def _native_tile_scores(current: np.ndarray, reference: np.ndarray,
     raw = _native.tile_scores(np.ascontiguousarray(current),
                               np.ascontiguousarray(reference),
                               h, w, channels, tile)
-    return np.frombuffer(raw, dtype=np.float32).reshape(by, bx).copy()
+    return np.frombuffer(raw, dtype=np.float32).reshape(by, bx)
 
 
 def _native_robust_scan(current: np.ndarray, reference: np.ndarray,
@@ -296,7 +296,7 @@ def _native_robust_scan(current: np.ndarray, reference: np.ndarray,
         np.ascontiguousarray(current), np.ascontiguousarray(reference),
         h, w, channels, block, int(shift_scaled), int(strong),
         int(pixel_threshold))
-    stats = np.frombuffer(raw, dtype=np.float32).reshape(by, bx, 4).copy()
+    stats = np.frombuffer(raw, dtype=np.float32).reshape(by, bx, 4)
     return stats, int(changed), int(max_residual)
 
 
@@ -507,7 +507,7 @@ def blur(image: ArrayLike, radius: int = 1) -> np.ndarray:
         h, w = raw.shape[:2]
         channels = raw.shape[2] if raw.ndim == 3 else 1
         out = _native.box_blur(np.ascontiguousarray(raw), h, w, channels, radius)
-        return np.frombuffer(out, dtype=np.uint8).reshape(raw.shape).copy()
+        return np.frombuffer(out, dtype=np.uint8).reshape(raw.shape)
     arr = raw.astype(np.float32)
     out = _box_blur_axis(_box_blur_axis(arr, radius, axis=1), radius, axis=0)
     return np.clip(np.rint(out), 0, 255).astype(np.uint8)
@@ -536,7 +536,7 @@ def edges(image: ArrayLike) -> np.ndarray:
         h, w = raw.shape[:2]
         channels = raw.shape[2] if raw.ndim == 3 else 1
         out = _native.sobel(np.ascontiguousarray(raw), h, w, channels)
-        return np.frombuffer(out, dtype=np.uint8).reshape(h, w).copy()
+        return np.frombuffer(out, dtype=np.uint8).reshape(h, w)
     gray = grayscale(raw).astype(np.int16)
     padded = np.pad(gray, 1, mode="edge")
     # Horizontal derivative of vertically-smoothed image -> gx.

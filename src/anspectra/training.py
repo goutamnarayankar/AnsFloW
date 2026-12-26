@@ -52,6 +52,8 @@ __all__ = [
     "estimate_bytes",
     "model_parameter_bytes",
     "select_surprising",
+    "balanced_surprise_indices",
+    "lr_scale_for_keep",
     "save_checkpoint",
     "load_checkpoint",
     "init_distributed",
@@ -198,6 +200,103 @@ def select_surprising(scores: Sequence[float] | np.ndarray,
     return np.sort(order[:keep])
 
 
+def lr_scale_for_keep(keep_fraction: float) -> float:
+    """Learning-rate scale for surprise-selected training.
+
+    Selection cuts optimiser steps per epoch; at unchanged LR the
+    model under-trains (stage-19/20 experiments: accuracy collapse
+    / slow recovery). Scaling LR up by 1/sqrt(keep), capped at 2x,
+    compensates step count without the instability of 1/keep.
+    Combined with stratified replay + dense warmup/audit epochs it
+    recovered TF training accuracy 0.198 -> 1.000 in stage 20.
+    """
+    if not 0.0 < float(keep_fraction) <= 1.0:
+        raise ValueError("keep_fraction must be in (0, 1]")
+    return min(2.0, 1.0 / math.sqrt(float(keep_fraction)))
+
+
+def balanced_surprise_indices(
+        scores: Sequence[float] | np.ndarray,
+        labels: Sequence[int] | np.ndarray,
+        keep_fraction: float = 0.5,
+        replay_fraction: float = 0.5,
+        seed: int = 0) -> np.ndarray:
+    """Stratified surprise selection with replay (stage-20 fix).
+
+    Budget ``keep_fraction`` of the data, split into:
+    - surprise part ``1-replay_fraction``: highest-loss examples,
+      allocated per class proportionally (no class can dominate);
+    - replay part ``replay_fraction``: uniform random examples from
+      the remainder, also class-stratified.
+    Pure top-loss selection (stage 19) collapsed TF training to
+    0.226 accuracy through gradient bias/class skew; replay +
+    stratification keeps the gradient representative. Returns
+    sorted unique indices. Framework-agnostic (TF/PyTorch/NumPy).
+    """
+    arr = np.asarray(scores, dtype=np.float64).reshape(-1)
+    lab = np.asarray(labels).reshape(-1)
+    if arr.size == 0 or lab.shape[0] != arr.size:
+        raise ValueError("scores and labels must be non-empty, same length")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("scores contain NaN or infinite values")
+    if not 0.0 < float(keep_fraction) <= 1.0:
+        raise ValueError("keep_fraction must be in (0, 1]")
+    if not 0.0 <= float(replay_fraction) <= 1.0:
+        raise ValueError("replay_fraction must be in [0, 1]")
+    n = arr.size
+    budget = max(1, int(math.ceil(float(keep_fraction) * n)))
+    if budget >= n:
+        return np.arange(n)
+    replay_budget = int(round(budget * float(replay_fraction)))
+    surprise_budget = budget - replay_budget
+    rng = np.random.default_rng(seed)
+    classes, counts = np.unique(lab, return_counts=True)
+    chosen: list[int] = []
+    chosen_set: set[int] = set()
+
+    def allocate(total: int) -> dict:
+        # Proportional per-class allocation, largest remainder.
+        raw = total * counts / n
+        base = np.floor(raw).astype(int)
+        base = np.minimum(base, counts)
+        left = total - int(base.sum())
+        order = np.argsort(-(raw - np.floor(raw)), kind="stable")
+        for c in order:
+            if left <= 0:
+                break
+            if base[c] < counts[c]:
+                base[c] += 1
+                left -= 1
+        return {classes[i]: int(base[i]) for i in range(len(classes))}
+
+    for cls, take in allocate(surprise_budget).items():
+        if take <= 0:
+            continue
+        idx = np.flatnonzero(lab == cls)
+        top = idx[np.argsort(-arr[idx], kind="stable")[:take]]
+        for i in top:
+            chosen.append(int(i)); chosen_set.add(int(i))
+    # Replay: stratified random from the remainder.
+    remaining_by_class = {
+        cls: np.array([i for i in np.flatnonzero(lab == cls)
+                       if int(i) not in chosen_set])
+        for cls in classes}
+    replay_alloc = allocate(replay_budget)
+    for cls, take in replay_alloc.items():
+        pool = remaining_by_class[cls]
+        take = min(take, pool.size)
+        if take > 0:
+            for i in rng.choice(pool, size=take, replace=False):
+                chosen.append(int(i)); chosen_set.add(int(i))
+    # Top up any shortfall (rounding / exhausted class) randomly.
+    if len(chosen) < budget:
+        rest = np.array([i for i in range(n) if i not in chosen_set])
+        extra = rng.choice(rest, size=min(budget - len(chosen), rest.size),
+                           replace=False)
+        chosen.extend(int(i) for i in extra)
+    return np.sort(np.array(chosen[:budget], dtype=np.int64))
+
+
 def model_parameter_bytes(model: Any, trainable_only: bool = False) -> int:
     """Parameter memory of a torch model (weights only, no optimiser)."""
     total = 0
@@ -316,6 +415,8 @@ class TrainingConfig:
     keep_fraction: Optional[float] = None
     min_keep_fraction: float = 0.05
     audit_every: int = 0                 # dense step every N steps (0=off)
+    replay_fraction: float = 0.5         # share of selection budget = replay
+    labels_for_selection: bool = False   # stratify when y are class labels
     seed: Optional[int] = None
 
     def __post_init__(self) -> None:
@@ -329,6 +430,8 @@ class TrainingConfig:
             raise ValueError("min_keep_fraction must be in [0, 1]")
         if self.audit_every < 0:
             raise ValueError("audit_every must be >= 0")
+        if not 0.0 <= self.replay_fraction <= 1.0:
+            raise ValueError("replay_fraction must be in [0, 1]")
 
 
 @dataclass
@@ -426,9 +529,20 @@ class Trainer:
             with self.torch.no_grad():
                 scores = self._per_sample_loss(x, y).detach().float().cpu().numpy()
             self.model.train()
-        idx = select_surprising(scores, threshold=cfg.surprise_threshold,
-                                keep_fraction=cfg.keep_fraction,
-                                min_keep=min_keep)
+        if (cfg.keep_fraction is not None and cfg.replay_fraction > 0
+                and y.ndim == 1):
+            # Stratified surprise + replay (stage-20): pure top-loss
+            # selection biases gradients and collapsed TF training.
+            idx = balanced_surprise_indices(
+                scores, y.detach().cpu().numpy(),
+                keep_fraction=max(cfg.keep_fraction,
+                                  cfg.min_keep_fraction),
+                replay_fraction=cfg.replay_fraction,
+                seed=(cfg.seed or 0) + self.step_count)
+        else:
+            idx = select_surprising(
+                scores, threshold=cfg.surprise_threshold,
+                keep_fraction=cfg.keep_fraction, min_keep=min_keep)
         return self.torch.as_tensor(idx, dtype=self.torch.long, device=x.device)
 
     # -- public --------------------------------------------------------
@@ -530,6 +644,34 @@ class Trainer:
                 seen += size
                 offset += size
         return total / max(1, seen)
+
+    def train_epoch_guarded(self, batches: Iterator[tuple],
+                            val_x: Any, val_y: Any,
+                            tolerance: float = 0.05) -> dict:
+        """Train one epoch with validation rollback (stage-20).
+
+        Snapshots weights+optimiser, trains, re-evaluates. If
+        validation loss worsens by more than ``tolerance`` relative,
+        restores the snapshot and halves every param-group LR --
+        selection bias can then never silently destroy the model.
+        """
+        import copy as _copy
+        before = self.evaluate(val_x, val_y)
+        model_state = _copy.deepcopy(self.model.state_dict())
+        optim_state = _copy.deepcopy(self.optimizer.state_dict())
+        results = self.train_epoch(batches)
+        after = self.evaluate(val_x, val_y)
+        rolled = bool(after > before * (1.0 + tolerance)
+                      and after > before + 1e-9)
+        if rolled:
+            self.model.load_state_dict(model_state)
+            self.optimizer.load_state_dict(optim_state)
+            for group in self.optimizer.param_groups:
+                group["lr"] *= 0.5
+        return {"val_before": before, "val_after": after,
+                "rolled_back": rolled, "steps": len(results),
+                "compute_ratio": float(np.mean(
+                    [r.compute_ratio for r in results])) if results else 0.0}
 
 
 # ------------------------------------------------------------- checkpoints

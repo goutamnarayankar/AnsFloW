@@ -27,7 +27,9 @@ from .core import (
     sharpen,
     threshold,
 )
-from . import bridges, calibration, council, noise, training
+from . import bridges, calibration, council, fastops, noise, training
+from .fastops import (backend_decisions, clear_backend_cache, fast_blur,
+                      fast_edges, opencv_available)
 from .training import BoundedAdapter, Trainer, TrainingConfig, detect_device
 from .council import CostCouncil, CouncilDecision
 from .noise import RobustScores, estimate_illumination, robust_block_scores
@@ -37,7 +39,7 @@ from .runtime import Runtime, RuntimeResult
 from .learn import LearnResult, VerifiedSurpriseLearner
 from .stream import ANSStream, StreamResult
 
-__version__ = "1.6.0"
+__version__ = "1.7.0"
 
 __all__ = [
     "bridges",
@@ -45,6 +47,12 @@ __all__ = [
     "council",
     "noise",
     "training",
+    "fastops",
+    "fast_blur",
+    "fast_edges",
+    "backend_decisions",
+    "clear_backend_cache",
+    "opencv_available",
     "Trainer",
     "TrainingConfig",
     "BoundedAdapter",

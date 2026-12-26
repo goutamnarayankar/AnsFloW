@@ -33,8 +33,20 @@ median-capped-at-threshold floor). A low percentile tile is noise
 unless motion covers >80% of tiles, so subtracting it restores
 reuse even when the noise level far exceeds the threshold. The 8x
 cap bounds how much uniform real change (e.g. illumination) the
-subtraction can hide. It is statistical, like ANSStream robust
-mode: audit against a dense teacher.
+subtraction can hide. Stage 20: when tile scores are *uniform*
+(p80-p20 small vs p20) and the sampled signed mean change is near
+zero, the floor is sensor noise, not illumination, so the full
+floor is subtracted even at sigma=25; a uniform signed shift
+(illumination) keeps the 8x cap. It is statistical, like
+ANSStream robust mode: audit against a dense teacher.
+
+``dense_fallback_ratio`` (default 0.85): when at least that
+fraction of tiles is dirty, every tile is encoded in one dense
+batch instead of a dirty subset -- under heavy noise this bounds
+overhead vs plain dense to the (sampled/native) scan. A cheap
+sampled pre-check elects dense *before* the full tile scan when
+most sampled pixels changed beyond threshold and the learned
+dense cost is large enough for the scan to matter.
 """
 from __future__ import annotations
 
@@ -132,6 +144,7 @@ class Cortex:
         cheap_batch_encoder: BatchEncoder | None = None,
         cost_aware: bool = False,
         cost_council: CostCouncil | None = None,
+        dense_fallback_ratio: float = 0.85,
     ):
         if encoder is None and batch_encoder is None:
             raise ValueError(
@@ -160,6 +173,9 @@ class Cortex:
             raise TypeError("cost_council must be a CostCouncil")
         self.cost_council = cost_council or (
             CostCouncil() if cost_aware else None)
+        self.dense_fallback_ratio = _require_finite(
+            "dense_fallback_ratio", dense_fallback_ratio,
+            minimum=0.0, exclusive_minimum=True, maximum=1.0)
         self._per_tile_ms: float | None = None
         self.tile = _require_int("tile", tile, minimum=1)
         self.surprise_threshold = _require_finite(
@@ -256,6 +272,26 @@ class Cortex:
         out: dict[int, np.ndarray] = {}
         calls = 0
         if batch_fn is not None:
+            # Dense-grid fast path: one reshape/transpose copy, exactly
+            # like a plain dense caller, no per-tile stack overhead.
+            h, w = current.shape[:2]
+            if (len(indices) == len(boxes) and h % self.tile == 0
+                    and w % self.tile == 0):
+                by, bx = h // self.tile, w // self.tile
+                if current.ndim == 3:
+                    tiles = current.reshape(
+                        by, self.tile, bx, self.tile,
+                        current.shape[2]).transpose(0, 2, 1, 3, 4)
+                    tiles = tiles.reshape(-1, self.tile, self.tile,
+                                          current.shape[2])
+                else:
+                    tiles = current.reshape(
+                        by, self.tile, bx, self.tile).transpose(0, 2, 1, 3)
+                    tiles = tiles.reshape(-1, self.tile, self.tile)
+                rows = _validate_batch(name, batch_fn(np.ascontiguousarray(tiles)),
+                                       len(indices), self._embedding_dim)
+                self._last_dense_rows = rows
+                return {i: rows[i] for i in range(len(indices))}, 1
             groups: dict[tuple, list[int]] = {}
             for i in indices:
                 x0, y0, x1, y1 = boxes[i]
@@ -302,10 +338,75 @@ class Cortex:
             surprise = np.full((by, bx), 255, dtype=np.float32)
             noise_floor = 0.0
             explanation = "first frame: full neural compute"
+            self._per_tile_ms = elapsed_ms / max(len(boxes), 1)
             if self.cost_council is not None:
-                self._per_tile_ms = elapsed_ms / max(len(boxes), 1)
                 self.cost_council.observe_dense(elapsed_ms)
         else:
+            # Sampled dense pre-check (stage 20): if most sampled
+            # pixels changed beyond threshold, nearly every tile is
+            # dirty; encoding all tiles in one batch is dense-cost,
+            # while scanning + subset encoding only adds overhead
+            # (heavy-noise loss vs TF dense was 0.97x). Skipped for
+            # noise_robust (denoise scoring may still reuse) and for
+            # cheap encoders where the sample itself could dominate.
+            est_dense_ms = (self._per_tile_ms * len(boxes)
+                            if self._per_tile_ms is not None else None)
+            if (not self.noise_robust and est_dense_ms is not None
+                    and est_dense_ms >= 1.0 and len(boxes) >= 4
+                    and self.cheap_encoder is None
+                    and self.cheap_batch_encoder is None):
+                step = max(1, min(current.shape[:2]) // 24)
+                cur_s = current[::step, ::step].astype(np.int16)
+                ref_s = self._reference[::step, ::step].astype(np.int16)  # type: ignore[index]
+                if cur_s.ndim == 3:
+                    diff_s = np.abs(cur_s - ref_s).max(axis=2)
+                else:
+                    diff_s = np.abs(cur_s - ref_s)
+                changed_frac = float(np.mean(
+                    diff_s > self.surprise_threshold))
+                if changed_frac >= self.dense_fallback_ratio:
+                    start = time.perf_counter()
+                    encoded, encoder_calls = self._encode(
+                        current, boxes, list(range(len(boxes))),
+                        "encoder")
+                    elapsed_ms = (time.perf_counter() - start) * 1000.0
+                    embeddings = getattr(self, "_last_dense_rows", None)
+                    if embeddings is None or len(embeddings) != len(boxes):
+                        embeddings = np.stack(
+                            [encoded[i] for i in range(len(boxes))])
+                    reference = current.copy()
+                    computed, reused = len(boxes), 0
+                    surprise = np.full((by, bx), 255, dtype=np.float32)
+                    noise_floor = 0.0
+                    dense_refresh = True
+                    decision = CouncilDecision(
+                        "dense", changed_frac, est_dense_ms, None,
+                        self.dense_fallback_ratio,
+                        f"sampled changed {changed_frac:.2f} >= "
+                        f"fallback {self.dense_fallback_ratio:.2f}; "
+                        "dense batch, scan skipped")
+                    explanation = (
+                        "dense fallback: sampled change "
+                        f"{changed_frac:.0%}, scan skipped")
+                    if self.cost_council is not None:
+                        self.cost_council.observe_dense(elapsed_ms)
+                    self._per_tile_ms = elapsed_ms / max(len(boxes), 1)
+                    pooled = embeddings.mean(axis=0)
+                    logits = _validate_vector(
+                        "head", self.head(pooled), self._num_classes)
+                    self._embedding_dim = int(embeddings.shape[1])
+                    self._num_classes = int(logits.shape[0])
+                    self._reference = reference
+                    self._embeddings = embeddings.copy()
+                    return CortexResult(
+                        prediction=int(np.argmax(logits)), logits=logits,
+                        tiles_computed=computed, tiles_reused=reused,
+                        compute_ratio=1.0, surprise_map=surprise,
+                        explanation=explanation,
+                        noise_floor=noise_floor,
+                        encoder_calls=encoder_calls,
+                        cheap_encoder_calls=0, dense_refresh=True,
+                        council_decision=decision)
             scan_start = time.perf_counter()
             surprise = self._tile_scores(current)
             scan_ms = (time.perf_counter() - scan_start) * 1000.0
@@ -313,11 +414,25 @@ class Cortex:
                 self.cost_council.observe_scan(scan_ms)
             noise_floor = 0.0
             if self.noise_robust:
-                flat = surprise.ravel()
-                kth = min(flat.size - 1, int(0.2 * flat.size))
-                noise_floor = float(min(
-                    np.partition(flat, kth)[kth],
-                    8.0 * self.surprise_threshold))
+                flat = np.sort(surprise.ravel())
+                p20 = float(flat[min(flat.size - 1,
+                                     int(0.2 * flat.size))])
+                p80 = float(flat[min(flat.size - 1,
+                                     int(0.8 * flat.size))])
+                # Uniform scores + near-zero signed mean = sensor
+                # noise (subtract full floor, sigma=25 included);
+                # uniform signed shift = illumination (keep cap).
+                step = max(1, min(current.shape[:2]) // 24)
+                signed = (current[::step, ::step].astype(np.float32)
+                          - self._reference[::step, ::step].astype(  # type: ignore[index]
+                              np.float32))
+                signed_mean = float(np.mean(signed))
+                uniform_noise = (
+                    p20 > 0 and (p80 - p20) < 0.5 * p20
+                    and abs(signed_mean) < 0.25 * p20)
+                cap = (float("inf") if uniform_noise
+                       else 8.0 * self.surprise_threshold)
+                noise_floor = float(min(p20, cap))
                 surprise = np.maximum(surprise - noise_floor, 0.0)
             if self._active is None or self._active.shape != surprise.shape:
                 self._active = np.zeros(surprise.shape, dtype=bool)
@@ -338,6 +453,21 @@ class Cortex:
                 else:
                     full_idx.append(i)
             dirty = len(full_idx) + len(cheap_idx)
+            if (len(boxes) >= 4 and dirty
+                    and dirty / len(boxes) >= self.dense_fallback_ratio
+                    and (not cheap_idx
+                         or len(full_idx) / len(boxes)
+                         >= self.dense_fallback_ratio)):
+                # One dense batch beats a near-dense subset batch
+                # plus stale embeddings (stage-20 heavy-noise fix).
+                full_idx = list(range(len(boxes)))
+                cheap_idx = []
+                dirty = len(boxes)
+                dense_refresh = True
+                decision = CouncilDecision(
+                    "dense", 1.0, None, None,
+                    self.dense_fallback_ratio,
+                    "dirty ratio >= dense fallback ratio")
             # Cost council: reuse saving must cover the scan, else a
             # dense refresh is both cheaper overall and fresher.
             if (self.cost_council is not None and dirty
@@ -377,11 +507,12 @@ class Cortex:
             reference = self._reference.copy()
             for x0, y0, x1, y1 in computed_boxes:
                 reference[y0:y1, x0:x1] = current[y0:y1, x0:x1]
-            if self.cost_council is not None and computed:
+            if computed:
                 per_tile = elapsed_ms / computed
                 self._per_tile_ms = (
                     per_tile if self._per_tile_ms is None else
                     0.7 * self._per_tile_ms + 0.3 * per_tile)
+            if self.cost_council is not None and computed:
                 if dense_refresh:
                     self.cost_council.observe_dense(elapsed_ms)
             explanation = (
