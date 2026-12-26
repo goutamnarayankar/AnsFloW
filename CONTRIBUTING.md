@@ -5,8 +5,8 @@ Thanks for helping make change-proportional vision faster and safer.
 ## Development setup
 
 ```bash
-git clone https://github.com/goutamnarayankar/anspectra
-cd anspectra
+git clone https://github.com/goutamnarayankar/Anspectra
+cd Anspectra
 python -m venv .venv && source .venv/bin/activate
 pip install -e ".[dev]"
 ```
