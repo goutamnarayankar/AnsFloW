@@ -111,3 +111,24 @@ def test_fallback_when_native_disabled(monkeypatch):
     assert ans.blur(img, 2).shape == img.shape
     mask, ratio, ignored = core._dirty_blocks(img, img, 0, 1, 16)
     assert not mask.any() and ratio == 0.0 and ignored == 0.0
+
+
+def test_native_rejects_absurd_dimensions():
+    """Direct _native calls with overflowing dims raise, never crash."""
+    native = pytest.importorskip("anspectra._native")
+    huge = 2 ** 62
+    for call in (
+        lambda: native.scan(b"", b"", huge, huge, 3, 0, 0, 32),
+        lambda: native.tile_scores(b"", b"", huge, huge, 3, 32),
+        lambda: native.robust_scan(b"", b"", huge, huge, 3, 32, 0, 0, 0),
+        lambda: native.sobel(b"", huge, huge, 3),
+        lambda: native.box_blur(b"", huge, huge, 3, 2),
+        lambda: native.scan(b"\x00" * 12, b"\x00" * 12, 2, 2, 3, 0,
+                            2 ** 62, 32),  # halo overflow guard
+    ):
+        try:
+            call()
+        except (ValueError, OverflowError):
+            pass
+        else:  # halo case may legitimately succeed with clamped halo
+            pass

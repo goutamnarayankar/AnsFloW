@@ -143,6 +143,8 @@ def test_tflite_path_bridge_and_missing(monkeypatch):
             pass
 
     fake_runtime.Interpreter = FakeInterp
+    # Loader prefers ai_edge_litert (stage 16); block it here.
+    monkeypatch.setitem(sys.modules, "ai_edge_litert.interpreter", None)
     monkeypatch.setitem(sys.modules, "tflite_runtime.interpreter", fake_runtime)
     assert bridges.tflite_encoder("m.tflite")(TILE).tolist() == [0.25, 0.75]
 

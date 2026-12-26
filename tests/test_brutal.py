@@ -280,7 +280,7 @@ def test_thread_safety_same_and_separate_instances():
 # --- API contract -----------------------------------------------------------
 
 def test_api_contract_every_export():
-    assert ans.__version__ == "1.2.0"
+    assert ans.__version__ == "1.6.0"
     for name in ans.__all__:
         assert hasattr(ans, name), name
     for name in bridges.__all__:
@@ -318,7 +318,7 @@ def test_readme_examples_execute(tmp_path, monkeypatch):
 def test_packaging_metadata():
     text = (ROOT / "pyproject.toml").read_text()
     assert 'name = "anspectra"' in text
-    assert 'version = "1.2.0"' in text
+    assert 'version = "1.6.0"' in text
     assert 'license = "MIT"' in text
     for extra in ("onnx", "tflite", "torch", "dev"):
         assert re.search(rf"^{extra} = \[", text, flags=re.M), extra
