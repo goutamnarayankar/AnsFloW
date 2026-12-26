@@ -1,7 +1,17 @@
 # Changelog
 
-All notable changes to Anspectra are documented here. This project follows
+All notable changes to AnsFloW are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
+
+## [1.8.0] - 2026-12-26
+
+### Changed
+
+- Renamed from Anspectra to **AnsFloW** (Adaptive Neural Stream
+  Framework for Learning-Optimised Workloads). Package and import
+  name are now `ansflow` (`pip install ansflow`,
+  `import ansflow as ans`); environment variables use the
+  `ANSFLOW_` prefix. No API changes.
 
 ## [1.7.0] - 2026-12-26
 
@@ -25,7 +35,7 @@ All notable changes to Anspectra are documented here. This project follows
 
 ### Added
 
-- GPU / huge-model training (`anspectra.training`, PyTorch optional
+- GPU / huge-model training (`ansflow.training`, PyTorch optional
   and lazy): CUDA/MPS/CPU backend detection with honest availability,
   AMP mixed precision (fp16+scaler CUDA, bf16 CPU), gradient
   accumulation/clipping, microbatch streaming under a memory budget,
@@ -47,10 +57,10 @@ All notable changes to Anspectra are documented here. This project follows
 - Native accelerator entry points validate dimensions with checked
   multiplication and clamp absurd `halo` values; direct `_native`
   calls with overflowing dimensions raise instead of risking signed
-  overflow. Added `anspectra._native` type stub; `mypy` clean.
+  overflow. Added `ansflow._native` type stub; `mypy` clean.
 - Wheel no longer ships `_native.c`; README benchmark/research links
   are absolute GitHub URLs (they are not in the sdist); repository
-  URLs use the exact `Anspectra` case; development-status classifier
+  URLs use the exact `AnsFloW` case; development-status classifier
   is Beta for the first public release.
 - Added `SECURITY.md`, issue templates and `RELEASE_CHECKLIST.md`.
 
@@ -62,7 +72,7 @@ All notable changes to Anspectra are documented here. This project follows
   may replace its per-tile counterpart (`encoder=None` allowed).
   Results report `encoder_calls` / `cheap_encoder_calls`.
   `Runtime(batch_encoder=..., cheap_batch_encoder=...)` pass-through.
-- Cost-aware council (`anspectra.CostCouncil`, `CouncilDecision`):
+- Cost-aware council (`ansflow.CostCouncil`, `CouncilDecision`):
   learns dense/scan/region costs (EMA) on the local machine and
   elects dense vs delta by measured cost. `ANSStream(cost_aware=True)`
   elects before the full scan (cheap ops go dense immediately,
@@ -72,7 +82,7 @@ All notable changes to Anspectra are documented here. This project follows
   `result.council_decision`; `Runtime(cost_aware=True)` enables both.
 - LiteRT bridge: `bridges.litert_encoder/head/batch_encoder`, loader
   tries `ai_edge_litert` -> `tflite_runtime` -> `tf.lite`;
-  `anspectra[litert]` extra. Batch bridge variants for ONNX,
+  `ansflow[litert]` extra. Batch bridge variants for ONNX,
   LiteRT/TFLite (interpreter input resized to dirty-tile count),
   PyTorch and plain callables (`callable_batch_bridge`).
 - Stage-16 benchmark + report (`benchmarks/benchmark_stage16.py`,
@@ -93,7 +103,7 @@ All notable changes to Anspectra are documented here. This project follows
 
 ### Added
 
-- Noise-robust surprise scoring (`anspectra.noise`,
+- Noise-robust surprise scoring (`ansflow.noise`,
   `robust_block_scores`, `estimate_illumination`): half-resolution
   coherent-motion score (signed luma residual locally averaged, so
   codec/sensor noise cancels and real motion survives), sampled
@@ -115,7 +125,7 @@ All notable changes to Anspectra are documented here. This project follows
 - `Runtime(noise_robust=True, stream_audit_every=...)` pass-through.
 - Stage-15 benchmark (`benchmarks/benchmark_noise_robust.py`) and
   research report (`research/stage15-noise-robust-scoring.md`): on
-  real vtest footage robust max_error=16 runs 1.17x anspectra dense
+  real vtest footage robust max_error=16 runs 1.17x ansflow dense
   at mean abs error 1.15 where bounded thr2 fell back to dense at
   0.60x; synthetic surveillance 1.58x. OpenCV dense still wins for
   cheap operators, and robust max error between audits is
@@ -162,13 +172,13 @@ All notable changes to Anspectra are documented here. This project follows
 
 ### Added
 
-- Optional native C accelerator (`anspectra._native`, buffer-protocol,
+- Optional native C accelerator (`ansflow._native`, buffer-protocol,
   no NumPy C-API dependency): residual/tile-change scan with halo
   dilation and block mapping in one pass, Cortex per-tile surprise
   scores, grayscale Sobel edges and separable box blur. Bit-exact
   with the pure-Python/NumPy implementations; automatic fallback when
-  no compiler is available, `ANSPECTRA_NO_NATIVE=1` skips the build
-  and `ANSPECTRA_DISABLE_NATIVE=1` forces the fallback at runtime.
+  no compiler is available, `ANSFLOW_NO_NATIVE=1` skips the build
+  and `ANSFLOW_DISABLE_NATIVE=1` forces the fallback at runtime.
   New `ans.native_available()` reports which path is active.
 - `benchmarks/benchmark_native.py`: native vs Python at 720p/1080p
   with optional OpenCV comparison.
@@ -184,8 +194,8 @@ All notable changes to Anspectra are documented here. This project follows
   dense-teacher audits + verified-surprise adapter learning +
   uncertainty/error-budget tracking with dense escalation +
   explainable compute map + metrics summary, one `process(frame)` API.
-- `anspectra.bridges`: lazy ONNX Runtime / TensorFlow Lite / PyTorch
-  encoder/head factories (`anspectra[onnx|tflite|torch]` extras),
+- `ansflow.bridges`: lazy ONNX Runtime / TensorFlow Lite / PyTorch
+  encoder/head factories (`ansflow[onnx|tflite|torch]` extras),
   session/interpreter/model objects or paths, clear
   `BridgeUnavailableError` when a framework is missing.
 - `StreamResult.changed_mask`: per-block dirty map for compute maps.

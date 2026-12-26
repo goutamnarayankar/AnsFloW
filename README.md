@@ -1,16 +1,17 @@
-# Anspectra
+# AnsFloW
+
+**AnsFloW** — **Adaptive Neural Stream Framework for Learning-Optimised Workloads**
 
 **Tiny CPU-first image and video processing that computes only what changed.**
 
 Heavy vision stacks recompute the whole frame again and again, even when
-most pixels have not changed. Anspectra's ANS core — **Adaptive Neural
-Stream** processing — divides streaming frames into tiles/regions and
+most pixels have not changed. Its ANS core — **Adaptive Neural Stream** processing — divides streaming frames into tiles/regions and
 reprocesses only what changed, reusing cached output and cached neural
 embeddings everywhere else. It also learns a small adapter only from
 *audited, surprising* examples, with replay and rollback protection.
 
 ```bash
-pip install anspectra
+pip install ansflow
 ```
 
 Requires Python 3.9+, NumPy and Pillow. No GPU or CUDA required.
@@ -24,14 +25,14 @@ An optional C accelerator (residual/tile-change scan, Cortex tile
 scores, Sobel edges, box blur) builds automatically when a C compiler
 is available and is bit-exact with the NumPy fallback, which is used
 otherwise. Check with `ans.native_available()`; force the fallback
-with `ANSPECTRA_DISABLE_NATIVE=1`, or skip building it with
-`ANSPECTRA_NO_NATIVE=1 pip install anspectra`.
+with `ANSFLOW_DISABLE_NATIVE=1`, or skip building it with
+`ANSFLOW_NO_NATIVE=1 pip install ansflow`.
 
 ## Quick start
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 img = ans.read("photo.jpg")          # uint8 array, RGB or grayscale
 gray = ans.grayscale(img)
@@ -50,7 +51,7 @@ Included operations: `read`, `save`, `grayscale`, `invert`, `brightness`,
 `crop`, `flip`, `blur`, `sharpen`, `edges` (Sobel) and `Pipeline`.
 
 ```python
-import anspectra as ans
+import ansflow as ans
 
 out = ans.Pipeline().add(ans.grayscale).add(ans.edges)(img)
 ```
@@ -63,7 +64,7 @@ until it crosses the threshold instead of being ignored forever.
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 processor = ans.DeltaProcessor(ans.edges, tile=32, threshold=8, halo=1)
 
@@ -93,7 +94,7 @@ supports three quality modes:
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 frame = np.full((256, 256, 3), 30, dtype=np.uint8)
 frame[100:140, 20:60] = 255
@@ -117,7 +118,7 @@ error and adapt the threshold.
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 frame = np.full((256, 256, 3), 30, dtype=np.uint8)
 frame[100:140, 20:60] = 255
@@ -131,15 +132,15 @@ print(result.tiles_computed, result.noise_sigma,
 
 Robust error control is **statistical, not deterministic**: mean
 error is controlled, max error between audits is not. On real
-vtest footage robust `max_error=16` measured 1.17x Anspectra dense
+vtest footage robust `max_error=16` measured 1.17x AnsFloW dense
 at mean abs error 1.15 (bounded thr2: 0.60x, dense fallback);
 OpenCV dense was still faster for that cheap operator. See
-[stage-15 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage15-noise-robust-scoring.md) for full tables.
+[stage-15 report](https://github.com/goutamnarayankar/AnsFloW/blob/main/research/stage15-noise-robust-scoring.md) for full tables.
 `Cortex(noise_robust=True)` applies the same idea to tile surprise
 (noise-floor subtraction; full floor for uniform sensor noise,
 capped for illumination shifts), and `Runtime(noise_robust=True)`
 enables both. `ans.fast_blur`/`ans.fast_edges` elect the measured
-cheaper of native Anspectra vs OpenCV dense per shape/radius.
+cheaper of native AnsFloW vs OpenCV dense per shape/radius.
 
 ## Cortex: delta neural inference
 
@@ -151,7 +152,7 @@ triggers recompute.
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 rng = np.random.default_rng(0)
 W = rng.normal(0, 0.1, (3, 16))
@@ -191,7 +192,7 @@ counterpart). Results report `encoder_calls`.
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 def batch_encoder(tiles):  # (n, 32, 32, 3) -> (n, 2)
     means = tiles.reshape(len(tiles), -1).mean(axis=1) / 255.0
@@ -203,13 +204,13 @@ cortex = ans.Cortex(None, lambda p: p * 4.0, tile=32,
 ```
 
 `cost_aware=True` (Cortex, ANSStream, Runtime) learns dense/scan/
-region costs on your machine (`anspectra.CostCouncil`) and elects
+region costs on your machine (`ansflow.CostCouncil`) and elects
 dense vs delta by measured cost instead of a fixed dirty ratio:
 cheap ops go dense without paying the scan, expensive ops keep
 delta far beyond 35% dirty, and Cortex dense-refreshes when reuse
 saving no longer covers the scan. Decisions are reported as
 `result.council_decision`. Stage-16 measurements
-([stage-16 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage16-batched-council.md)): batched robust Cortex saves
+([stage-16 report](https://github.com/goutamnarayankar/AnsFloW/blob/main/research/stage16-batched-council.md)): batched robust Cortex saves
 ~84% encoder compute under sigma=3/6 noise; latency beats
 dense-batched only once the encoder is expensive (1.7x at 8x MLP
 cost, 2.4x at 32x) — for a tiny encoder dense-batched still wins.
@@ -224,7 +225,7 @@ rolls back.
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 learner = ans.VerifiedSurpriseLearner(feature_dim=16, num_classes=3,
                                       surprise_threshold=0.5)
@@ -246,7 +247,7 @@ explainable compute map + metrics.
 
 ```python
 import numpy as np
-import anspectra as ans
+import ansflow as ans
 
 def encoder(tile):
     mean = tile.mean() / 255.0
@@ -285,7 +286,7 @@ Fit `AuditCalibrator` on held-out dense-teacher audit errors to get a
 split-conformal error bound and selective-accept threshold:
 
 ```python
-import anspectra as ans
+import ansflow as ans
 
 audit_errors = [0.001 * i for i in range(1, 101)]   # from held-out teacher audits
 audit_scores = [0.01 * i for i in range(1, 101)]    # uncertainty at audit time
@@ -300,18 +301,18 @@ the calibrator on its own selected audits.
 
 ## Model bridges: ONNX / LiteRT / TFLite / PyTorch
 
-Optional extras, lazy imports — `import anspectra` never needs them:
+Optional extras, lazy imports — `import ansflow` never needs them:
 
 ```bash
-pip install "anspectra[onnx]"    # ONNX Runtime
-pip install "anspectra[litert]"  # LiteRT (ai-edge-litert)
-pip install "anspectra[tflite]"  # legacy TensorFlow Lite runtime
-pip install "anspectra[torch]"   # PyTorch
+pip install "ansflow[onnx]"    # ONNX Runtime
+pip install "ansflow[litert]"  # LiteRT (ai-edge-litert)
+pip install "ansflow[tflite]"  # legacy TensorFlow Lite runtime
+pip install "ansflow[torch]"   # PyTorch
 ```
 
 ```python
-import anspectra as ans
-from anspectra import bridges
+import ansflow as ans
+from ansflow import bridges
 
 # From a model path (framework imported lazily) or an existing
 # session/interpreter/model object you created yourself:
@@ -334,21 +335,21 @@ with install instructions.
 
 ## GPU / huge-model training (Stage 18)
 
-`anspectra.training` applies the same idea to PyTorch training: spend
+`ansflow.training` applies the same idea to PyTorch training: spend
 gradient compute where the surprise is. Backend detection
 (CUDA -> MPS -> CPU), AMP mixed precision, gradient accumulation and
 clipping, microbatch streaming under a memory budget, bounded
 low-rank adapters with a frozen base, gradient-checkpointing helper,
 atomic checkpoints and DDP-ready hooks. PyTorch stays optional and
-lazy (`pip install "anspectra[torch]"`).
+lazy (`pip install "ansflow[torch]"`).
 
 ```python
 try:
     import torch
     import torch.nn.functional as F
-except ImportError:  # optional extra: pip install "anspectra[torch]"
+except ImportError:  # optional extra: pip install "ansflow[torch]"
     torch = None
-from anspectra import training as tr
+from ansflow import training as tr
 
 if torch is not None:
 
@@ -375,7 +376,7 @@ scores) for free. Honest scope: this complements PyTorch/TensorFlow
 training, it does not replace them — loss-based selection costs an
 audit forward and biases gradients, so it wins when backward/optimiser
 cost dominates or scores are already known. See
-[stage-18 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage18-gpu-huge-model-training.md).
+[stage-18 report](https://github.com/goutamnarayankar/AnsFloW/blob/main/research/stage18-gpu-huge-model-training.md).
 
 ## Thread safety
 
@@ -388,14 +389,14 @@ same instance. Stateless core ops are pure functions.
 
 ## Honest limitations
 
-Please read these before relying on Anspectra in production:
+Please read these before relying on AnsFloW in production:
 
 - **Not an OpenCV/TensorFlow replacement.** Classical ops are small NumPy
   implementations. For heavy image processing or large neural networks,
-  use OpenCV / PyTorch / TensorFlow / ONNX Runtime — Anspectra can sit in
+  use OpenCV / PyTorch / TensorFlow / ONNX Runtime — AnsFloW can sit in
   front of them as a change-proportional streaming layer. See the
-  [TensorFlow comparison](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage19-tensorflow-comparison.md)
-  and [stage-20 fixes](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage20-win-all-terms.md):
+  [TensorFlow comparison](https://github.com/goutamnarayankar/AnsFloW/blob/main/research/stage19-tensorflow-comparison.md)
+  and [stage-20 fixes](https://github.com/goutamnarayankar/AnsFloW/blob/main/research/stage20-win-all-terms.md):
   ~13-16× on extreme-static synthetic video, noise-robust Cortex
   ~12× under sigma=25 synthetic noise (agreement 0.88-1.00, plain
   fallback ~0.96×), TF surprise training accuracy fixed to parity
@@ -428,13 +429,13 @@ Please read these before relying on Anspectra in production:
   outputs in safety-critical paths.
 - **Real compressed video is hard for delta processing.**
   Stage-12/15 validation on OpenCV sample footage
-  ([real-video benchmark](https://github.com/goutamnarayankar/Anspectra/blob/main/benchmarks/benchmark_real_video.py),
-  [noise-robust benchmark](https://github.com/goutamnarayankar/Anspectra/blob/main/benchmarks/benchmark_noise_robust.py)): exact mode stays bit-exact
+  ([real-video benchmark](https://github.com/goutamnarayankar/AnsFloW/blob/main/benchmarks/benchmark_real_video.py),
+  [noise-robust benchmark](https://github.com/goutamnarayankar/AnsFloW/blob/main/benchmarks/benchmark_noise_robust.py)): exact mode stays bit-exact
   but falls back to dense under codec noise; noise-robust bounded
-  mode beats Anspectra dense by ~1.2-1.6x on mostly-static scenes at
+  mode beats AnsFloW dense by ~1.2-1.6x on mostly-static scenes at
   mean abs error ~1-1.6 grey levels, with uncontrolled max error
   between audits, and still loses to OpenCV dense kernels for cheap
-  ops. Anspectra wins when your operator/model is expensive relative
+  ops. AnsFloW wins when your operator/model is expensive relative
   to the residual scan, not against hand-tuned native code for
   trivial ops. Measure on your data before claiming savings.
 - Inputs are 0-255 arrays; float arrays are clipped to that range, not
@@ -444,7 +445,7 @@ Please read these before relying on Anspectra in production:
 
 ```bash
 pip install -e ".[dev]"
-pytest --cov=anspectra --cov-report=term-missing
+pytest --cov=ansflow --cov-report=term-missing
 python -m build
 twine check dist/*
 ```

@@ -1,8 +1,8 @@
 """Build config: optional C accelerator with pure-Python fallback.
 
 Metadata lives in pyproject.toml. If no C compiler is available (or
-ANSPECTRA_NO_NATIVE=1 is set), the package still builds and installs;
-anspectra then uses its NumPy implementations at runtime.
+ANSFLOW_NO_NATIVE=1 is set), the package still builds and installs;
+ansflow then uses its NumPy implementations at runtime.
 """
 import os
 import sys
@@ -20,18 +20,18 @@ class OptionalBuildExt(build_ext):
             super().build_extension(ext)
         except Exception as exc:  # compiler missing/broken: fall back
             warnings.warn(
-                f"anspectra: native accelerator not built ({exc}); "
+                f"ansflow: native accelerator not built ({exc}); "
                 "the pure-Python/NumPy fallback will be used.")
 
 
 ext_modules = []
-if os.environ.get("ANSPECTRA_NO_NATIVE") != "1":
+if os.environ.get("ANSFLOW_NO_NATIVE") != "1":
     extra = ["-O3"]
     if sys.platform.startswith("linux"):
         extra.append("-fopenmp")
     ext_modules.append(Extension(
-        "anspectra._native",
-        sources=["src/anspectra/_native.c"],
+        "ansflow._native",
+        sources=["src/ansflow/_native.c"],
         extra_compile_args=extra,
         libraries=(["m", "gomp"] if sys.platform.startswith("linux")
                        else [] if sys.platform == "win32" else ["m"]),
