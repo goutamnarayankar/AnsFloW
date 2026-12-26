@@ -1,7 +1,7 @@
-# Stage 19 — Anspectra vs TensorFlow (honest comparison)
+# Stage 19 — AnsFloW vs TensorFlow (honest comparison)
 
 Date: 2026-12-26. Machine: 4-core CPU VM, no GPU. TensorFlow-CPU 2.16.1,
-Anspectra 1.6.0, Python 3.12. Script:
+AnsFloW 1.6.0, Python 3.12. Script:
 `benchmarks/benchmark_stage19_tensorflow.py`.
 
 ## Setup (same model, same data)
@@ -12,7 +12,7 @@ Anspectra 1.6.0, Python 3.12. Script:
 - Video: synthetic 192×192 frames, 6×6 grid of 32×32 tiles, one class
   colour tile moving across a static background; 600 frames per mode.
 - TensorFlow dense: encoder runs on all 36 tiles every frame.
-- Anspectra: Cortex calls the *same* TF encoder only on surprise-dirty
+- AnsFloW: Cortex calls the *same* TF encoder only on surprise-dirty
   tiles (threshold 2.0), reuses cached embeddings, mean-pools, same head.
 - Frame accuracy is low for both (0.40) because mean-pooling dilutes one
   signal tile among 35 background tiles — the meaningful metric is
@@ -20,7 +20,7 @@ Anspectra 1.6.0, Python 3.12. Script:
 
 ## Inference results (median ms/frame, run 2)
 
-| Mode | TF dense | Anspectra+TF | Speedup | Compute ratio | Agreement |
+| Mode | TF dense | AnsFloW+TF | Speedup | Compute ratio | Agreement |
 |---|---|---|---|---|---|
 | Static background, slow object | 20.59 | 1.38 | **14.95×** | 0.009 | 1.000 |
 | Object crosses tile every 4 frames | 21.05 | 1.34 | **15.71×** | 0.011 | 1.000 |
@@ -31,9 +31,9 @@ Run 1 static: 22.51 vs 1.42 ms (15.85×), noise 0.99×. Consistent.
 Interpretation: when ~1% of tiles change, skipping the other 99% of
 encoder work wins ~15× even though the encoder itself is TensorFlow.
 This is an extreme-static synthetic scene; real codec noise (stage 12/15)
-shrinks the win drastically. Under heavy per-frame noise Anspectra
+shrinks the win drastically. Under heavy per-frame noise AnsFloW
 recomputes 97% of tiles and its scan overhead makes it ~3% *slower*
-than plain TF dense. Anspectra does not make the encoder faster; it
+than plain TF dense. AnsFloW does not make the encoder faster; it
 avoids calling it.
 
 ## Training results (same CNN/data, 6 epochs, SGD)
@@ -50,7 +50,7 @@ recover it). Random-score selection in run 1 also failed (0.546 vs
 0.948). This contradicts the stage-18 PyTorch result (provided-score
 selection, 1.50–1.95×, accuracy preserved) — selection quality and
 optimizer interaction matter, and TF-side selection is **not** proven.
-Anspectra Trainer is PyTorch-only; here only `select_surprising` logic
+AnsFloW Trainer is PyTorch-only; here only `select_surprising` logic
 was applied to TF. Do not claim training speedup vs TensorFlow.
 
 ## Size and import time
@@ -58,9 +58,9 @@ was applied to TF. Do not claim training speedup vs TensorFlow.
 | | Installed size | Import (median, fresh process) |
 |---|---|---|
 | tensorflow-cpu 2.16.1 | ~940 MB | 6.9–9.2 s |
-| anspectra 1.6.0 | ~0.63 MB (+numpy/Pillow) | 0.48 s |
+| ansflow 1.6.0 | ~0.63 MB (+numpy/Pillow) | 0.48 s |
 
-Wheel sizes: tensorflow-cpu 214 MB vs anspectra 144 KB.
+Wheel sizes: tensorflow-cpu 214 MB vs ansflow 144 KB.
 
 ## Where each wins
 
@@ -68,7 +68,7 @@ TensorFlow wins: GPU training/inference, huge models, mature kernels,
 ecosystem/pretrained models, dense/noisy workloads, training stability,
 deployment tooling. Nothing here challenges that.
 
-Anspectra wins: mostly-static CPU video where most tiles are unchanged
+AnsFloW wins: mostly-static CPU video where most tiles are unchanged
 (~15× in this synthetic extreme, 1.3–2.4× in earlier realistic/expensive-
 encoder tests), package size (~1500× smaller installed), import time
 (~15× faster), and it composes with TF/PyTorch/ONNX encoders rather

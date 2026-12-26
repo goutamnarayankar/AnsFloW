@@ -1,6 +1,6 @@
 # Stage 16 — Batched dirty tiles, cost council, LiteRT
 
-Date: 2026-12-26 (IST). Anspectra 1.4.0 -> 1.5.0.
+Date: 2026-12-26 (IST). AnsFloW 1.4.0 -> 1.5.0.
 Script: `benchmarks/benchmark_stage16.py`. Nothing published/pushed.
 Single-thread (OMP/BLAS=1), native accelerator on, numpy 2.5.5,
 Python 3.12.3, ai-edge-litert 2.5.0, opencv-headless 5.1.
@@ -80,8 +80,8 @@ guard, not this workload.
 
 Council win is narrow but real: expensive op at 60% dirty, fixed
 rule dense-fallbacks every frame, council keeps delta, 1.26x.
-Cheap edges: council ≈ fixed (Anspectra dense is itself slow
-single-thread; council compares Anspectra dense vs delta, not
+Cheap edges: council ≈ fixed (AnsFloW dense is itself slow
+single-thread; council compares AnsFloW dense vs delta, not
 OpenCV). OpenCV dense Sobel-ish: 0.32–0.57 ms — still crushes both
 for cheap ops. Do not claim otherwise.
 
@@ -96,13 +96,13 @@ for cheap ops. Do not claim otherwise.
 
 ## Limitations
 
-- Tiny-encoder latency still loses to dense-batched; Anspectra's
+- Tiny-encoder latency still loses to dense-batched; AnsFloW's
   neural niche is expensive encoders / larger frames / framework
   call overhead, not 41k-MAC MLPs at 192x192.
 - Robust floor is statistical: uniform real change (illumination)
   can be partially subtracted (cap 8x threshold); audit required.
 - Council timings are EMA estimates; first frames use the prior;
-  it compares Anspectra dense vs delta only.
+  it compares AnsFloW dense vs delta only.
 - LiteRT model was generated (random weights, FC only); no
   trained TFLite CNN benchmark yet. TFLite-vs-dense accuracy
   claims remain unproven.

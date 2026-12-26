@@ -1,4 +1,4 @@
-# Anspectra Stage 7 Cortex Benchmark
+# AnsFloW Stage 7 Cortex Benchmark
 
 Date: 26 Dec 2026
 Synthetic controlled test only: 1280x720 frames, 32px tiles,

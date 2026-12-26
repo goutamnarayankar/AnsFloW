@@ -1,4 +1,4 @@
-# Anspectra — Stage 1 Prior Art and Stage 2 ANS Algorithm
+# AnsFloW — Stage 1 Prior Art and Stage 2 ANS Algorithm
 
 Date: 26 Dec 2026
 Status: Research design, not published. No novelty or speed claim is proven yet.
@@ -12,7 +12,7 @@ frame differencing/background subtraction, ROI gating, frame skipping,
 adaptive resolution, early exit, quantization, ONNX Runtime, TFLite/LiteRT,
 tinygrad and recent StreamDelta work for streaming video LLMs.
 
-Defensible Anspectra target:
+Defensible AnsFloW target:
 
 > A tiny CPU-first pip runtime for ordinary RGB video that adaptively
 > recomputes only changed regions for general local image operations, with
@@ -22,7 +22,7 @@ Defensible Anspectra target:
 
 ## Stage 2 — ANS algorithm
 
-ANS = Adaptive Neural Stream core. The public name Anspectra hides ANS.
+ANS = Adaptive Neural Stream core. The public name AnsFloW hides ANS.
 
 ### Operator contract
 
@@ -88,7 +88,7 @@ Every supported operation declares:
 ### Main risks to prove/disprove in Stage 3
 
 - Change scanning is still O(N); overhead may erase savings for cheap ops.
-- OpenCV dense SIMD is very fast; Anspectra needs sparse change and/or
+- OpenCV dense SIMD is very fast; AnsFloW needs sparse change and/or
   expensive pipelines to win.
 - Noise, jitter, shadows, flicker and compression can dirty every tile.
 - Halo dilation expands dirty regions.

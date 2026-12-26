@@ -1,4 +1,4 @@
-# Anspectra Stage 3 Benchmark Report
+# AnsFloW Stage 3 Benchmark Report
 
 Date: 26 Dec 2026
 Environment: local Linux VM, Python/NumPy, 1280x720 synthetic RGB frames.
@@ -7,7 +7,7 @@ These are controlled synthetic results, not real-world proof yet.
 
 ## Exact-mode Sobel edges
 
-| Changed area | Dense Anspectra | Fixed 32px tiles | ANS adaptive merged regions | Max error |
+| Changed area | Dense AnsFloW | Fixed 32px tiles | ANS adaptive merged regions | Max error |
 |---:|---:|---:|---:|---:|
 | 0% | 28.42 ms | 11.61 ms | 9.02 ms | 0 |
 | 1% | 27.34 ms | 16.20 ms | 11.11 ms | 0 |

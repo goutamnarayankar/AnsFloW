@@ -1,4 +1,4 @@
-# Stage 20 — fixing recorded losses (Anspectra 1.7.0)
+# Stage 20 — fixing recorded losses (AnsFloW 1.7.0)
 
 Date: 2026-12-26. 4-core shared CPU VM (heavy contention: timings
 vary run to run; cheap-op numbers are min-of-15). TF-CPU 2.16.1,
@@ -38,21 +38,21 @@ Stage-19 config rerun: acc 0.18, 6.64 s/epoch.
 ## 3. Cheap ops vs OpenCV
 
 `ans.fast_blur`/`fast_edges`: measured election (min-of-5
-calibration, cached per op/shape/radius) between native Anspectra
+calibration, cached per op/shape/radius) between native AnsFloW
 and OpenCV dense; native output now bytearray-backed (no wrapper
 copy), Sobel sqrtf+early-clip. Min-of-15 ms:
 
-| op | Anspectra | OpenCV | fast_elected | backend |
+| op | AnsFloW | OpenCV | fast_elected | backend |
 |---|---|---|---|---|
-| 720p blur1 | 1.14 | 1.26 | 1.36 | anspectra |
+| 720p blur1 | 1.14 | 1.26 | 1.36 | ansflow |
 | 720p blur2 | 1.60 | 1.51 | 1.55 | opencv |
-| 720p edges | 7.20 | 16.58 | 7.13 | anspectra |
-| 1080p blur1 | 1.54 | 3.08 | 1.59 | anspectra |
-| 1080p blur2 | 1.82 | 3.66 | 1.83 | anspectra |
-| 1080p edges | 16.16 | 35.01 | 16.37 | anspectra |
+| 720p edges | 7.20 | 16.58 | 7.13 | ansflow |
+| 1080p blur1 | 1.54 | 3.08 | 1.59 | ansflow |
+| 1080p blur2 | 1.82 | 3.66 | 1.83 | ansflow |
+| 1080p edges | 16.16 | 35.01 | 16.37 | ansflow |
 
 Election lands within ~3% of the best backend in most rows
-(720p blur1 elected run was contention-hit). Native Anspectra
+(720p blur1 elected run was contention-hit). Native AnsFloW
 already beats OpenCV on most rows here; election protects the
 rows where it does not (blur2 720p, and stage-12 real footage).
 

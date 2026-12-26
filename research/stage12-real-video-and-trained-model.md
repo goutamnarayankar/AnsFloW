@@ -1,6 +1,6 @@
 # Stage 12 — Real-video validation and trained-model benchmark
 
-Date: 2026-12-26 (IST) / 2026-12-25 UTC. Anspectra 1.2.0.
+Date: 2026-12-26 (IST) / 2026-12-25 UTC. AnsFloW 1.2.0.
 Scripts: `benchmarks/benchmark_real_video.py`,
 `benchmarks/benchmark_trained_model.py`. No `src/`, `pyproject.toml`,
 README or CHANGELOG changes were made for this stage; nothing was
@@ -11,21 +11,21 @@ published or pushed.
 1. **On real compressed video, delta processing did not beat dense.**
    For `edges(blur(radius=2))` at 768x576, ANSStream exact and bounded
    (change threshold 2) fell back to dense on 100% of frames and were
-   *slower* than anspectra dense (10.02 / 8.83 ms median vs 5.35 ms)
+   *slower* than ansflow dense (10.02 / 8.83 ms median vs 5.35 ms)
    because the change scan is paid and then the whole frame is
    recomputed anyway. Only the aggressive bounded setting
-   (max_error=64, threshold 16) was faster than anspectra dense, by
+   (max_error=64, threshold 16) was faster than ansflow dense, by
    1.07x, at mean abs error 1.08 grey levels (max 32) — and still not
    faster than OpenCV dense. Under added sensor noise, camera pan, or
    wind-blown-tree motion, ANSStream fell back to dense on 100% of
    frames in every configuration tested.
 2. **DeltaProcessor was never competitive on real video**: exact
-   (threshold 0) was bit-exact but 4.8x slower than anspectra dense on
+   (threshold 0) was bit-exact but 4.8x slower than ansflow dense on
    vtest (25.53 vs 5.35 ms median) because ~99% of tiles are dirty and
    each tile pays a Python-level op call. Threshold 8 was still 2.2x
    slower than dense with mean abs error 0.55.
 3. **Exactness held everywhere it was claimed**: ANSStream exact and
-   Delta threshold 0 produced max abs error 0 vs anspectra dense in
+   Delta threshold 0 produced max abs error 0 vs ansflow dense in
    every real-video condition (in several conditions because they fell
    back to dense, which is the honest mechanism, not a free lunch).
 4. **A genuinely trained model through Cortex saves encoder compute
@@ -59,7 +59,7 @@ published or pushed.
   (`opencv-python-headless==4.10.0.84`, installed in a venv in `/tmp`;
   cv2 and torch are **not** installed in the system Python — torch was
   not needed, training is pure NumPy).
-- `native_available=True`: benchmarks ran against anspectra 1.2.0
+- `native_available=True`: benchmarks ran against ansflow 1.2.0
   installed into that venv from a snapshot copy of the repo (pip build,
   native C accelerator compiled), because the in-tree `src/` had no
   built `_native` extension at run time. Python sources were stable
@@ -81,14 +81,14 @@ published or pushed.
   with medians within ~1%.
 - One latency caveat: OpenCV-dense median on vtest/native measured
   4.38 ms in the benchmark table but 1.68-1.76 ms in standalone loops
-  and in the noise condition at the same resolution, while anspectra
+  and in the noise condition at the same resolution, while ansflow
   dense was stable at ~5.3 ms in all conditions. The 4.38 ms figure
   appears to be a process/environment effect we could not eliminate
   with warm-up passes; the consistent cross-condition reading is that
-  OpenCV dense is ~3x faster than anspectra dense for this pipeline
+  OpenCV dense is ~3x faster than ansflow dense for this pipeline
   single-threaded, which would make every "vs cv2" ratio in the
   vtest/native table ~2.5x worse than printed. Conclusions vs
-  anspectra dense do not depend on this.
+  ansflow dense do not depend on this.
 
 ## Part 1 — Real video
 
@@ -101,7 +101,7 @@ published or pushed.
 
 A Big Buck Bunny clip from download.blender.org was also attempted and
 returned HTTP 403; the two OpenCV samples above were used instead.
-Clips are not bundled with anspectra; the benchmark script documents
+Clips are not bundled with ansflow; the benchmark script documents
 the URLs and can fetch them with `--download DIR`.
 
 ### Method
@@ -109,10 +109,10 @@ the URLs and can fetch them with `--download DIR`.
 - Operator: `edges(blur(frame, radius=2))`, halo 3, block/tile 32,
   refresh disabled. First 200 consecutive frames (68 for tree.avi).
 - OpenCV dense: `cv2.blur(frame,(5,5))` -> `COLOR_RGB2GRAY` -> Sobel
-  gx/gy (ksize=3, CV_32F) -> magnitude. Same kernels as anspectra
+  gx/gy (ksize=3, CV_32F) -> magnitude. Same kernels as ansflow
   except border mode (reflect-101 vs edge padding) and grayscale
-  rounding (OpenCV rounds, anspectra truncates; that ~0.5-level bias is
-  why opencv-dense shows mean "error" ~1.5 vs anspectra dense, with
+  rounding (OpenCV rounds, ansflow truncates; that ~0.5-level bias is
+  why opencv-dense shows mean "error" ~1.5 vs ansflow dense, with
   max error 131-254 at borders). It is an implementation difference,
   not an accuracy error.
 - Conditions: `native`; `noise-sigma4` (seeded per-frame Gaussian
@@ -120,7 +120,7 @@ the URLs and can fetch them with `--download DIR`.
   2 px/frame, bouncing, over real vtest pixels — camera-motion stress).
   Noise/pan run only on the >=640x480 clip.
 - Columns: latency median/p95 ms (frame 0 excluded), speedup vs
-  anspectra dense and vs OpenCV dense, max/mean abs error vs anspectra
+  ansflow dense and vs OpenCV dense, max/mean abs error vs ansflow
   dense output, mean compute ratio (tiles computed / total, frame 0
   excluded), mean changed-pixel ratio where reported, dense-fallback
   fraction, and `region` = fraction of frame pixels inside ANSStream's
@@ -195,7 +195,7 @@ where the error is no longer negligible.
 
 Reading of the real-video tables:
 
-- The only configuration that beat anspectra dense anywhere was
+- The only configuration that beat ansflow dense anywhere was
   ANSStream bounded thr16 on native vtest (1.07x, mean err 1.08,
   max 32). Its dirty-tile compute ratio was 0.176 but region area
   actually recomputed was 0.317 of the frame; at thr8 compute ratio
@@ -334,23 +334,23 @@ Reading of the trained-model tables:
 ## Reproduction
 
 ```bash
-mkdir -p /tmp/anspectra-stage12
-curl -L -o /tmp/anspectra-stage12/vtest.avi \
+mkdir -p /tmp/ansflow-stage12
+curl -L -o /tmp/ansflow-stage12/vtest.avi \
   https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/vtest.avi
-curl -L -o /tmp/anspectra-stage12/tree.avi \
+curl -L -o /tmp/ansflow-stage12/tree.avi \
   https://raw.githubusercontent.com/opencv/opencv/4.x/samples/data/tree.avi
-python3 -m venv --system-site-packages /tmp/anspectra-stage12/venv
-/tmp/anspectra-stage12/venv/bin/pip install "opencv-python-headless==4.10.0.84"
-# install anspectra (with native build) into the venv, or use PYTHONPATH=src
-# if the in-tree native extension is built; check anspectra.native_available()
+python3 -m venv --system-site-packages /tmp/ansflow-stage12/venv
+/tmp/ansflow-stage12/venv/bin/pip install "opencv-python-headless==4.10.0.84"
+# install ansflow (with native build) into the venv, or use PYTHONPATH=src
+# if the in-tree native extension is built; check ansflow.native_available()
 
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  /tmp/anspectra-stage12/venv/bin/python -u benchmarks/benchmark_real_video.py \
-  --video /tmp/anspectra-stage12/vtest.avi \
-  --video /tmp/anspectra-stage12/tree.avi --frames 200 --json /tmp/real.json
+  /tmp/ansflow-stage12/venv/bin/python -u benchmarks/benchmark_real_video.py \
+  --video /tmp/ansflow-stage12/vtest.avi \
+  --video /tmp/ansflow-stage12/tree.avi --frames 200 --json /tmp/real.json
 
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
-  /tmp/anspectra-stage12/venv/bin/python -u benchmarks/benchmark_trained_model.py \
+  /tmp/ansflow-stage12/venv/bin/python -u benchmarks/benchmark_trained_model.py \
   --json /tmp/trained.json
 ```
 

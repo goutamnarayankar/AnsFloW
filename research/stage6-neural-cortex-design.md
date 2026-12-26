@@ -1,4 +1,4 @@
-# Anspectra Neural Cortex — Stage 6 Design
+# AnsFloW Neural Cortex — Stage 6 Design
 
 Date: 26 Dec 2026
 Status: Research architecture. Individual ingredients have prior art;
@@ -6,7 +6,7 @@ the claim to test is the closed-loop combination and its Pareto frontier.
 
 ## One-line invention target
 
-Anspectra makes both inference and learning proportional to verified
+AnsFloW makes both inference and learning proportional to verified
 surprise: unchanged regions reuse cached neural state, changed regions are
 routed by a safety-shielded council to the cheapest sufficient expert, and
 only audited surprising regions teach a bounded adapter under replay,
@@ -67,7 +67,7 @@ Asymmetric penalty for error violations prevents collapse to cheapest path.
 ## API sketch
 
 ```python
-import anspectra as ans
+import ansflow as ans
 
 cortex = ans.Cortex(
     model,

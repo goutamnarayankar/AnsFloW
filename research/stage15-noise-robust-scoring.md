@@ -1,6 +1,6 @@
 # Stage 15 — Noise-robust surprise scoring
 
-Date: 2026-12-26 (IST). Anspectra 1.3.0 -> 1.4.0.
+Date: 2026-12-26 (IST). AnsFloW 1.3.0 -> 1.4.0.
 Script: `benchmarks/benchmark_noise_robust.py`. Nothing published/pushed.
 
 ## Problem (stage 12, measured)
@@ -8,7 +8,7 @@ Script: `benchmarks/benchmark_noise_robust.py`. Nothing published/pushed.
 On real compressed vtest.avi (768x576), codec noise dirties ~91% of
 32x32 blocks at change threshold 2, so ANSStream exact/bounded-thr2
 fell back to dense on 100% of frames and were slower than dense
-(10.02/8.83 ms vs 5.35 ms). Only bounded thr16 beat anspectra dense,
+(10.02/8.83 ms vs 5.35 ms). Only bounded thr16 beat ansflow dense,
 by 1.07x (mean abs error 1.08, max 32), still losing to OpenCV dense.
 Under added noise, pan, or tree motion every configuration fell back.
 
@@ -16,7 +16,7 @@ Under added noise, pan, or tree motion every configuration fell back.
 
 Real motion is spatially coherent; codec/sensor noise is not. The
 signed residual of noise cancels under local averaging, motion does
-not. New module `anspectra.noise`:
+not. New module `ansflow.noise`:
 
 - Half-resolution 2x2 cell grid (scan must cost a fraction of dense;
   a full-resolution coherent scan measured 4.6 ms vs 5.0 ms dense —
@@ -108,7 +108,7 @@ with operator cost, as expected; scan+Python overhead (~2.5–3 ms at
 ## Failures / limitations (brutal)
 
 - **Does not beat OpenCV dense** for this cheap operator anywhere
-  (best robust 0.46x of OpenCV on vtest, 0.69x synthetic). Anspectra
+  (best robust 0.46x of OpenCV on vtest, 0.69x synthetic). AnsFloW
   dense itself is 2.8x slower than OpenCV here; delta cannot close
   that gap at these compute ratios.
 - **Max error is uncontrolled between audits** (100–173 on vtest).
@@ -135,6 +135,6 @@ with operator cost, as expected; scan+Python overhead (~2.5–3 ms at
 ```bash
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 \
   PYTHONPATH=src python benchmarks/benchmark_noise_robust.py \
-  --video /tmp/anspectra-stage12/vtest.avi \
-  --video /tmp/anspectra-stage12/tree.avi --frames 200
+  --video /tmp/ansflow-stage12/vtest.avi \
+  --video /tmp/ansflow-stage12/tree.avi --frames 200
 ```

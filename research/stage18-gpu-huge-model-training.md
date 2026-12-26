@@ -1,10 +1,10 @@
 # Stage 18 — GPU training and huge-model support
 
-Date: 2026-12-26 (IST). Anspectra 1.5.0 -> 1.6.0.
+Date: 2026-12-26 (IST). AnsFloW 1.5.0 -> 1.6.0.
 
 ## What was added
 
-`anspectra.training` (PyTorch optional, lazy import):
+`ansflow.training` (PyTorch optional, lazy import):
 
 - `detect_device()`: CUDA -> MPS -> CPU; explicit unavailable
   requests return `available=False` instead of silent fallback.
