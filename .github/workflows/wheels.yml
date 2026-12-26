@@ -1,0 +1,89 @@
+name: Wheels
+
+# Builds platform wheels (Linux/macOS/Windows, CPython 3.9-3.13) and an
+# sdist, and uploads them as workflow artifacts. Nothing is published
+# to PyPI from this workflow.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "src/**"
+      - "setup.py"
+      - "pyproject.toml"
+      - "MANIFEST.in"
+      - ".github/workflows/wheels.yml"
+  workflow_dispatch:
+
+jobs:
+  build_wheels:
+    name: Wheels on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            archs: x86_64
+          - os: windows-latest
+            archs: AMD64
+          # universal2 covers both Intel and Apple Silicon in one wheel;
+          # the test command runs against the runner's native slice.
+          - os: macos-latest
+            archs: universal2
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build wheels
+        uses: pypa/cibuildwheel@v2.21.3
+        env:
+          # CPython 3.9-3.13 only (no PyPy, no free-threaded yet).
+          CIBW_BUILD: "cp39-* cp310-* cp311-* cp312-* cp313-*"
+          CIBW_ARCHS: ${{ matrix.archs }}
+          # Linux: manylinux wheels only, skip musllinux to halve the
+          # matrix; Windows: 64-bit only.
+          CIBW_SKIP: "*-musllinux_* *-win32"
+          # The native accelerator is optional (setup.py falls back to
+          # pure Python if compilation fails), so the smoke test only
+          # reports native_available() instead of asserting it; a
+          # fallback wheel still passes, and the log shows which kind
+          # of wheel was built.
+          CIBW_TEST_COMMAND: >-
+            python -c "import anspectra as ans, numpy as np;
+            print('anspectra', ans.__version__);
+            print('native_available', ans.native_available());
+            img = np.arange(192, dtype=np.uint8).reshape(8, 8, 3);
+            print('blur', ans.blur(img, 2).shape);
+            print('edges', ans.edges(img).shape)"
+
+      - name: Upload wheels
+        uses: actions/upload-artifact@v4
+        with:
+          name: wheels-${{ matrix.os }}
+          path: ./wheelhouse/*.whl
+          if-no-files-found: error
+
+  build_sdist:
+    name: Source distribution
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Build sdist
+        run: |
+          python -m pip install --upgrade pip
+          pip install build twine
+          python -m build --sdist
+          twine check dist/*
+
+      - name: Upload sdist
+        uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
