@@ -55,8 +55,8 @@ jobs:
           # fallback wheel still passes, and the log shows which kind
           # of wheel was built.
           CIBW_TEST_COMMAND: >-
-            python -c "import anspectra as ans, numpy as np;
-            print('anspectra', ans.__version__);
+            python -c "import ansflow as ans, numpy as np;
+            print('ansflow', ans.__version__);
             print('native_available', ans.native_available());
             img = np.arange(192, dtype=np.uint8).reshape(8, 8, 3);
             print('blur', ans.blur(img, 2).shape);
