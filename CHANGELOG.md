@@ -3,6 +3,24 @@
 All notable changes to Anspectra are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.7.0] - 2026-12-26
+
+### Fixed (stage-20 recorded losses)
+
+- Heavy-noise Cortex: `dense_fallback_ratio=0.85` sampled dense
+  pre-check + post-scan dense election; `noise_robust` subtracts
+  the full uniform sensor-noise floor (sigma=25: 12.0x vs TF dense
+  synthetic, agreement 0.88-1.00; plain fallback still ~0.96x).
+- Surprise training collapse: stratified surprise+replay selection
+  (`balanced_surprise_indices`), LR up-scaling
+  (`lr_scale_for_keep`), dense warmup/audit, validation rollback
+  (`Trainer.train_epoch_guarded`). TF benchmark accuracy
+  0.18 -> 1.000 = dense, compute 0.75, no wall-clock win.
+- Cheap ops: `fast_blur`/`fast_edges` measured native-vs-OpenCV
+  election (cached), bytearray-backed native output (no wrapper
+  copy), Sobel sqrtf/early-clip. See
+  `research/stage20-win-all-terms.md`.
+
 ## [1.6.0] - 2026-12-26
 
 ### Added

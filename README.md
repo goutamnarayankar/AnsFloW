@@ -136,8 +136,10 @@ at mean abs error 1.15 (bounded thr2: 0.60x, dense fallback);
 OpenCV dense was still faster for that cheap operator. See
 [stage-15 report](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage15-noise-robust-scoring.md) for full tables.
 `Cortex(noise_robust=True)` applies the same idea to tile surprise
-(20th-percentile noise-floor subtraction, capped at 8x threshold), and
-`Runtime(noise_robust=True)` enables both.
+(noise-floor subtraction; full floor for uniform sensor noise,
+capped for illumination shifts), and `Runtime(noise_robust=True)`
+enables both. `ans.fast_blur`/`ans.fast_edges` elect the measured
+cheaper of native Anspectra vs OpenCV dense per shape/radius.
 
 ## Cortex: delta neural inference
 
@@ -391,7 +393,13 @@ Please read these before relying on Anspectra in production:
 - **Not an OpenCV/TensorFlow replacement.** Classical ops are small NumPy
   implementations. For heavy image processing or large neural networks,
   use OpenCV / PyTorch / TensorFlow / ONNX Runtime — Anspectra can sit in
-  front of them as a change-proportional streaming layer.
+  front of them as a change-proportional streaming layer. See the
+  [TensorFlow comparison](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage19-tensorflow-comparison.md)
+  and [stage-20 fixes](https://github.com/goutamnarayankar/Anspectra/blob/main/research/stage20-win-all-terms.md):
+  ~13-16× on extreme-static synthetic video, noise-robust Cortex
+  ~12× under sigma=25 synthetic noise (agreement 0.88-1.00, plain
+  fallback ~0.96×), TF surprise training accuracy fixed to parity
+  with no wall-clock win.
 - **Streaming ops must be local and size-preserving.** `DeltaProcessor`
   and `ANSStream` tile the frame; global operations (Otsu thresholding,
   histogram equalisation) and size-changing operations (resize, crop)
