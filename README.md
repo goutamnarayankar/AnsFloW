@@ -453,3 +453,22 @@ twine check dist/*
 ## License
 
 MIT
+
+
+## Authors
+
+- **Anushka V Hiremath** — GitHub: [@anushkahiremath](https://github.com/anushkahiremath) — anushkahiremath0405@gmail.com
+- **Goutam V Narayankar** — GitHub: [@goutamnarayankar](https://github.com/goutamnarayankar) — goutamnarayankar24@gmail.com
+
+## Citation
+
+```bibtex
+@software{hiremath_narayankar_ansflow_2026,
+  author    = {Hiremath, Anushka V and Narayankar, Goutam V},
+  title     = {AnsFloW: Verified Change-Proportional Vision Computation and Learning},
+  version   = {1.8.0},
+  year      = {2026},
+  doi       = {10.5281/zenodo.25668111},
+  url       = {https://doi.org/10.5281/zenodo.25668111}
+}
+```

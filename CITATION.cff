@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use AnsFloW, please cite it as below."
+title: "AnsFloW: Verified Change-Proportional Vision Computation and Learning"
+type: software
+authors:
+  - given-names: Anushka V
+    family-names: Hiremath
+    email: anushkahiremath0405@gmail.com
+  - given-names: Goutam V
+    family-names: Narayankar
+    email: goutamnarayankar24@gmail.com
+version: 1.8.0
+date-released: 2026-12-26
+doi: 10.5281/zenodo.25668111
+repository-code: https://github.com/goutamnarayankar/AnsFloW
+url: https://pypi.org/project/ansflow/
+license: MIT
+abstract: "AnsFloW (Adaptive Neural Stream Framework for Learning-Optimised Workloads) is a CPU-first Python library for verified change-proportional vision computation and learning."
+keywords: [computer-vision, video-processing, delta-computation, edge-ai, machine-learning]
