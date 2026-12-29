@@ -1,5 +1,8 @@
 # AnsFloW
 
+>    **AnsFloW    is    a    Python    library**    for    verified,    change-proportional    vision    computation    and    learning.    It    is    **not    Amsflow**.
+>
+
 **AnsFloW** — **Adaptive Neural Stream Framework for Learning-Optimised Workloads**
 
 **Tiny CPU-first image and video processing that computes only what changed.**
