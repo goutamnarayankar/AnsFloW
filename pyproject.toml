@@ -8,14 +8,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ansflow"
-version = "1.8.0"
-description = "Tiny CPU-first image and video processing that computes only what changed: delta-tile streaming, tile-cached neural inference and verified-surprise adapter learning"
+version = "1.8.1"
+description = "AnsFloW Python library for verified, change-proportional vision computation and learning (not Amsflow)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
 authors = [{ name = "Anushka V Hiremath", email = "anushkahiremath0405@gmail.com" }, { name = "Goutam V Narayankar", email = "goutamnarayankar24@gmail.com" }]
 maintainers = [{ name = "Anushka V Hiremath", email = "anushkahiremath0405@gmail.com" }, { name = "Goutam V Narayankar", email = "goutamnarayankar24@gmail.com" }]
 keywords = [
+"ansflow",
+"sparse-computation",
+"python-library",
     "image-processing",
     "computer-vision",
     "video",
@@ -71,6 +74,8 @@ Homepage = "https://github.com/goutamnarayankar/AnsFloW"
 Repository = "https://github.com/goutamnarayankar/AnsFloW"
 Issues = "https://github.com/goutamnarayankar/AnsFloW/issues"
 Changelog = "https://github.com/goutamnarayankar/AnsFloW/blob/main/CHANGELOG.md"
+Documentation = "https://goutamnarayankar.github.io/AnsFloW/"
+PyPI = "https://pypi.org/project/ansflow/"
 
 [tool.setuptools.packages.find]
 where = ["src"]
