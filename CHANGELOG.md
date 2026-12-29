@@ -3,7 +3,15 @@
 All notable changes to AnsFloW are documented here. This project follows
 [Semantic Versioning](https://semver.org/).
 
+## [1.8.1] - 2026-12-29
+
+### Changed
+
+- Metadata and docs only: AnsFloW is a Python library, not Amsflow. No API changes.
+
 ## [1.8.0] - 2026-12-26
+
+
 
 ### Changed
 
